@@ -1,0 +1,179 @@
+{
+  "label": "baseline-65ba12c-e2e-local-live-broker",
+  "notes": [
+    "Baseline commit 65ba12c850d1, unmodified code. Server started via an out-of-repo preload shim that redirects listen(3000)->3300 (port 3000 is reserved for other agents).",
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 (docker-compose.kafka.yml), OPENAI_API_KEY removed from the process environment.",
+    "JaCoCo 0.8.12 invoked by plugin coordinates (no pom change). main = src/main classes (failure analysis). test-scope = src/test framework classes via jacoco CLI.",
+    "test-scope denominator excludes classes matching (Test|IT)$|^com\\.kafka\\.it\\.|^com\\.analysis\\. (unit-test classes), so baseline and after compare the same framework classes."
+  ],
+  "cucumber": {
+    "source": "target/cucumber.json",
+    "scenarios": {
+      "passed": 30
+    },
+    "scenariosTotal": 30,
+    "steps": {
+      "passed": 211
+    },
+    "perFeature": {
+      "file:src/test/resources/features/AccountKafkaE2E.feature": {
+        "passed": 3
+      },
+      "file:src/test/resources/features/ClientKafkaE2E.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/ClientService.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/CrossEntityBusinessFlow.feature": {
+        "passed": 1
+      },
+      "file:src/test/resources/features/NegativeValidationE2E.feature": {
+        "passed": 12
+      },
+      "file:src/test/resources/features/PortfolioKafkaE2E.feature": {
+        "passed": 3
+      },
+      "file:src/test/resources/features/TransactionKafkaE2E.feature": {
+        "passed": 3
+      }
+    },
+    "failedScenarios": []
+  },
+  "testng": {
+    "source": "target/surefire-reports/testng-results.xml",
+    "counts": {
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "ignored": 0
+    },
+    "perClass": {
+      "com.runners.CukesRunner": {
+        "PASS": 30
+      }
+    },
+    "failures": []
+  },
+  "jacoco": {
+    "main": {
+      "source": "docs/quality/artifacts/baseline/jacoco-main.csv",
+      "excludedClasses": 0,
+      "excludePattern": null,
+      "total": {
+        "linesCovered": 294,
+        "linesTotal": 1163,
+        "linePct": 25.3,
+        "branchesCovered": 106,
+        "branchesTotal": 602,
+        "branchPct": 17.6
+      },
+      "perPackage": {
+        "com.analysis.ai": {
+          "linesCovered": 46,
+          "linesTotal": 110,
+          "linePct": 41.8,
+          "branchesCovered": 17,
+          "branchesTotal": 64,
+          "branchPct": 26.6
+        },
+        "com.analysis.ai.rag": {
+          "linesCovered": 118,
+          "linesTotal": 171,
+          "linePct": 69.0,
+          "branchesCovered": 63,
+          "branchesTotal": 122,
+          "branchPct": 51.6
+        },
+        "com.analysis.failure": {
+          "linesCovered": 130,
+          "linesTotal": 808,
+          "linePct": 16.1,
+          "branchesCovered": 26,
+          "branchesTotal": 408,
+          "branchPct": 6.4
+        },
+        "com.analysis.failure.model": {
+          "linesCovered": 0,
+          "linesTotal": 74,
+          "linePct": 0.0,
+          "branchesCovered": 0,
+          "branchesTotal": 8,
+          "branchPct": 0.0
+        }
+      }
+    },
+    "test-scope": {
+      "source": "docs/quality/artifacts/baseline/jacoco-test-scope.csv",
+      "excludedClasses": 2,
+      "excludePattern": "(Test|IT)$|^com\\.kafka\\.it\\.|^com\\.analysis\\.",
+      "total": {
+        "linesCovered": 1207,
+        "linesTotal": 1288,
+        "linePct": 93.7,
+        "branchesCovered": 88,
+        "branchesTotal": 122,
+        "branchPct": 72.1
+      },
+      "perPackage": {
+        "com.api": {
+          "linesCovered": 447,
+          "linesTotal": 464,
+          "linePct": 96.3,
+          "branchesCovered": 38,
+          "branchesTotal": 46,
+          "branchPct": 82.6
+        },
+        "com.interfaces": {
+          "linesCovered": 1,
+          "linesTotal": 4,
+          "linePct": 25.0,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.kafka": {
+          "linesCovered": 380,
+          "linesTotal": 420,
+          "linePct": 90.5,
+          "branchesCovered": 48,
+          "branchesTotal": 72,
+          "branchPct": 66.7
+        },
+        "com.pojo": {
+          "linesCovered": 131,
+          "linesTotal": 146,
+          "linePct": 89.7,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.runners": {
+          "linesCovered": 2,
+          "linesTotal": 4,
+          "linePct": 50.0,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.step_defs": {
+          "linesCovered": 220,
+          "linesTotal": 222,
+          "linePct": 99.1,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.utils": {
+          "linesCovered": 26,
+          "linesTotal": 28,
+          "linePct": 92.9,
+          "branchesCovered": 2,
+          "branchesTotal": 4,
+          "branchPct": 50.0
+        }
+      }
+    }
+  }
+}

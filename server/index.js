@@ -453,10 +453,13 @@ registerEntityRoutes({
 
 server.use(router);
 
+// PORT is optional and backward compatible: the default stays 3000 (Docker and README flows).
+const PORT = Number.parseInt(process.env.PORT || '3000', 10);
+
 connectProducer()
   .then(() => {
-    const httpServer = server.listen(3000, () => {
-      console.log(`${FRAMEWORK_PREFIX} AI Kafka Validator initialized. JSON Server is running with mock authentication`);
+    const httpServer = server.listen(PORT, () => {
+      console.log(`${FRAMEWORK_PREFIX} AI Kafka Validator initialized on port ${PORT}. JSON Server is running with mock authentication`);
     });
 
     process.on('SIGTERM', async () => {

@@ -1,0 +1,23 @@
+{
+  "label": "after-task1-kafka-it-local-live-broker",
+  "notes": [
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment.",
+    "command: ./mvnw -B test -Dtestng.suite.file=testng-kafka-it.xml (broker only)"
+  ],
+  "testng": {
+    "source": "<outside-repo>/lanes/after-task1-kafka-it/testng-results.xml",
+    "counts": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "ignored": 0
+    },
+    "perClass": {
+      "com.kafka.it.ConsumerFreshnessIT": {
+        "PASS": 3
+      }
+    },
+    "failures": []
+  }
+}

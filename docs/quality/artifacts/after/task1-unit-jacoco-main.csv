@@ -1,0 +1,24 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+AI Kafka Validator,com.analysis.failure,CucumberFailureParser,64,279,25,29,20,58,21,15,0,9
+AI Kafka Validator,com.analysis.failure,FailureAnalysisService,187,0,10,0,39,0,9,0,4,0
+AI Kafka Validator,com.analysis.failure,RerunCommandBuilder,13,249,7,15,3,54,6,12,0,7
+AI Kafka Validator,com.analysis.failure,FailureAnalyzer,146,1242,49,125,40,230,48,86,1,27
+AI Kafka Validator,com.analysis.failure,FailureHtmlFormatter,529,0,36,0,108,0,21,0,3,0
+AI Kafka Validator,com.analysis.failure,FailureAnalysisService.Result,57,0,0,0,20,0,10,0,10,0
+AI Kafka Validator,com.analysis.failure,FailureFormatter,488,0,32,0,77,0,18,0,2,0
+AI Kafka Validator,com.analysis.failure,FailureCategory,0,57,0,0,0,10,0,1,0,1
+AI Kafka Validator,com.analysis.failure,FixProposer,18,382,22,48,6,80,21,30,0,15
+AI Kafka Validator,com.analysis.failure,FailureAnalysisAgent,176,0,16,0,39,0,10,0,2,0
+AI Kafka Validator,com.analysis.failure,FailureLlmSummaryGenerator,275,23,17,1,45,8,15,3,6,3
+AI Kafka Validator,com.analysis.ai,OpenAiCompatibleClient,114,19,8,0,22,6,5,2,1,2
+AI Kafka Validator,com.analysis.ai,StructuredKnowledgeLayer,2,0,0,0,1,0,1,0,1,0
+AI Kafka Validator,com.analysis.ai,OpenAiCompatibleConfig,64,149,11,11,20,28,12,11,3,9
+AI Kafka Validator,com.analysis.ai,EnvValueResolver,108,98,25,17,23,23,16,9,1,3
+AI Kafka Validator,com.analysis.ai.rag,ProjectChunk,12,27,2,0,1,2,2,2,1,2
+AI Kafka Validator,com.analysis.ai.rag,RetrievalService.ScoredChunk,0,9,0,0,0,1,0,1,0,1
+AI Kafka Validator,com.analysis.ai.rag,RetrievalService,29,326,16,30,5,47,12,16,1,4
+AI Kafka Validator,com.analysis.ai.rag,ProjectKnowledgeBase,5,613,11,63,3,112,11,42,0,16
+AI Kafka Validator,com.analysis.failure.model,CodeReference,9,18,0,0,3,7,3,2,3,2
+AI Kafka Validator,com.analysis.failure.model,FixProposal,3,43,2,4,1,12,3,7,1,6
+AI Kafka Validator,com.analysis.failure.model,FailureEvidence,8,84,1,1,2,25,3,12,2,12
+AI Kafka Validator,com.analysis.failure.model,FailureAnalysis,23,62,0,0,7,17,7,5,7,5

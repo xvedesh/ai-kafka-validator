@@ -1,0 +1,24 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+AI Kafka Validator,com.analysis.failure,CucumberFailureParser,204,139,38,16,49,29,29,7,5,4
+AI Kafka Validator,com.analysis.failure,FailureAnalysisService,50,137,6,4,7,32,5,4,0,4
+AI Kafka Validator,com.analysis.failure,RerunCommandBuilder,229,0,14,0,50,0,13,0,6,0
+AI Kafka Validator,com.analysis.failure,FailureAnalyzer,1360,6,170,0,262,3,130,1,26,1
+AI Kafka Validator,com.analysis.failure,FailureHtmlFormatter,420,109,33,3,73,35,18,3,0,3
+AI Kafka Validator,com.analysis.failure,FailureAnalysisService.Result,24,33,0,0,8,12,8,2,8,2
+AI Kafka Validator,com.analysis.failure,FailureFormatter,429,59,30,2,67,10,16,2,0,2
+AI Kafka Validator,com.analysis.failure,FailureCategory,57,0,0,0,10,0,1,0,1,0
+AI Kafka Validator,com.analysis.failure,FixProposer,345,0,60,0,73,0,44,0,13,0
+AI Kafka Validator,com.analysis.failure,FailureAnalysisAgent,176,0,16,0,39,0,10,0,2,0
+AI Kafka Validator,com.analysis.failure,FailureLlmSummaryGenerator,252,34,15,1,40,9,12,4,4,4
+AI Kafka Validator,com.analysis.ai,OpenAiCompatibleClient,114,19,8,0,22,6,5,2,1,2
+AI Kafka Validator,com.analysis.ai,StructuredKnowledgeLayer,2,0,0,0,1,0,1,0,1,0
+AI Kafka Validator,com.analysis.ai,OpenAiCompatibleConfig,69,89,11,3,17,18,11,6,4,6
+AI Kafka Validator,com.analysis.ai,EnvValueResolver,117,89,28,14,24,22,18,7,1,3
+AI Kafka Validator,com.analysis.ai.rag,ProjectChunk,21,18,2,0,2,1,3,1,2,1
+AI Kafka Validator,com.analysis.ai.rag,RetrievalService.ScoredChunk,9,0,0,0,1,0,1,0,1,0
+AI Kafka Validator,com.analysis.ai.rag,RetrievalService,185,170,46,0,47,5,26,2,3,2
+AI Kafka Validator,com.analysis.ai.rag,ProjectKnowledgeBase,5,613,11,63,3,112,11,42,0,16
+AI Kafka Validator,com.analysis.failure.model,CodeReference,27,0,0,0,10,0,5,0,5,0
+AI Kafka Validator,com.analysis.failure.model,FixProposal,46,0,6,0,13,0,10,0,7,0
+AI Kafka Validator,com.analysis.failure.model,FailureEvidence,92,0,2,0,27,0,15,0,14,0
+AI Kafka Validator,com.analysis.failure.model,FailureAnalysis,85,0,0,0,24,0,12,0,12,0

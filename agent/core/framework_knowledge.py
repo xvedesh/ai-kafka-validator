@@ -1,26 +1,67 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
+DEFAULT_BASE_URI = "http://localhost:3000"
+
+
+def configured_base_uri() -> str:
+    """Base URI of the local mock API used in suggested commands.
+
+    Read from AI_KAFKA_VALIDATOR_BASE_URI (then BASE_URI, the variable the Java layer and Docker
+    already use); the default stays http://localhost:3000 for backward compatibility.
+    """
+    for name in ("AI_KAFKA_VALIDATOR_BASE_URI", "BASE_URI"):
+        value = (os.getenv(name) or "").strip()
+        if value:
+            return value.rstrip("/")
+    return DEFAULT_BASE_URI
+
+
+def _port_of(base_uri: str) -> int:
+    parsed = urlparse(base_uri)
+    if parsed.port:
+        return parsed.port
+    return 443 if parsed.scheme == "https" else 80
+
+
+def build_server_start_command(base_uri: str) -> str:
+    port = _port_of(base_uri)
+    port_line = "" if port == 3000 else f"PORT={port} \\\n"
+    return (
+        "cd server\n"
+        "npm install\n"
+        + port_line
+        + "KAFKA_BOOTSTRAP_SERVERS=localhost:9092 \\\n"
+        "KAFKA_CLIENT_EVENTS_TOPIC=client-events \\\n"
+        "KAFKA_ACCOUNT_EVENTS_TOPIC=account-events \\\n"
+        "KAFKA_PORTFOLIO_EVENTS_TOPIC=portfolio-events \\\n"
+        "KAFKA_TRANSACTION_EVENTS_TOPIC=transaction-events \\\n"
+        "npm start"
+    )
+
+
+def build_full_maven_command(base_uri: str) -> str:
+    return (
+        "sh ./mvnw clean test \\\n"
+        "  -Dtestng.suite.file=testng.xml \\\n"
+        f"  -DbaseURI={base_uri} \\\n"
+        "  -DkafkaBootstrapServers=localhost:9092 \\\n"
+        "  -DkafkaClientEventsTopic=client-events \\\n"
+        "  -DkafkaAccountEventsTopic=account-events \\\n"
+        "  -DkafkaPortfolioEventsTopic=portfolio-events \\\n"
+        "  -DkafkaTransactionEventsTopic=transaction-events"
+    )
+
+
+BASE_URI = configured_base_uri()
 
 FULL_DOCKER_COMMAND = "docker compose up --build --abort-on-container-exit --exit-code-from api-tests"
 KAFKA_ONLY_COMMAND = "docker compose -f docker-compose.kafka.yml up -d"
-SERVER_START_COMMAND = """cd server
-npm install
-KAFKA_BOOTSTRAP_SERVERS=localhost:9092 \\
-KAFKA_CLIENT_EVENTS_TOPIC=client-events \\
-KAFKA_ACCOUNT_EVENTS_TOPIC=account-events \\
-KAFKA_PORTFOLIO_EVENTS_TOPIC=portfolio-events \\
-KAFKA_TRANSACTION_EVENTS_TOPIC=transaction-events \\
-npm start"""
-FULL_MAVEN_COMMAND = """sh ./mvnw clean test \\
-  -Dtestng.suite.file=testng.xml \\
-  -DbaseURI=http://localhost:3000 \\
-  -DkafkaBootstrapServers=localhost:9092 \\
-  -DkafkaClientEventsTopic=client-events \\
-  -DkafkaAccountEventsTopic=account-events \\
-  -DkafkaPortfolioEventsTopic=portfolio-events \\
-  -DkafkaTransactionEventsTopic=transaction-events"""
+SERVER_START_COMMAND = build_server_start_command(BASE_URI)
+FULL_MAVEN_COMMAND = build_full_maven_command(BASE_URI)
 REPORT_OPEN_COMMANDS = """open target/cucumber-report.html
 open target/cucumber/cucumber-html-reports/overview-features.html
 open target/surefire-reports/index.html
@@ -119,7 +160,7 @@ def build_framework_guidance(intent: str) -> dict:
             "recommendation": "Use the hybrid local flow: start Kafka in Docker, then start the Node mock backend locally, then run the Java test suite with the Maven Wrapper.",
             "reason": "In this repository, hybrid mode is a three-step flow. Kafka-only Docker is not enough by itself; the local server must be running before the Java tests can pass.",
             "command": KAFKA_ONLY_COMMAND + "\n\n" + SERVER_START_COMMAND + "\n\n" + FULL_MAVEN_COMMAND,
-            "what_to_expect": "Kafka will be available on localhost:9092, the Node server will run on http://localhost:3000, and the Java suite will write reports under target/.",
+            "what_to_expect": f"Kafka will be available on localhost:9092, the Node server will run on {BASE_URI}, and the Java suite will write reports under target/.",
             "fallback": f"If you do not need local debugging, use full Docker instead: {FULL_DOCKER_COMMAND}",
             "next_question": "Do you want the hybrid commands only, or also the readiness checks?",
         }

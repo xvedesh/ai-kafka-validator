@@ -46,8 +46,20 @@ public class FailureAnalyzer {
     }
 
     private FailureCategory classify(FailureEvidence evidence) {
-        String combined = (evidence.getErrorMessage() + "\n" + evidence.getScenarioName() + "\n"
+        // The error message is the evidence of what happened; scenario and step wording describe what
+        // the test expected (a negative step quotes the backend message it wanted to see). Classify on
+        // the error first and fall back to the combined text only when the error is not decisive.
+        String error = evidence.getErrorMessage() == null ? "" : evidence.getErrorMessage().toLowerCase(Locale.ROOT);
+        FailureCategory fromError = classifyText(error);
+        if (fromError != FailureCategory.UNKNOWN) {
+            return fromError;
+        }
+        String combined = (error + "\n" + evidence.getScenarioName() + "\n"
                 + evidence.getFailedStepText()).toLowerCase(Locale.ROOT);
+        return classifyText(combined);
+    }
+
+    private FailureCategory classifyText(String combined) {
 
         if (containsAny(combined,
                 "connection refused",

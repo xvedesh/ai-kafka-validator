@@ -2,8 +2,10 @@ package com.step_defs;
 
 import com.api.APIMap;
 import com.api.BaseTest;
+import com.interfaces.PayLoadValidator;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import org.testng.Assert;
 
 public class ClientDataStepDefs {
     @Given("I send POST request to get Authorization Token")
@@ -35,7 +37,12 @@ public class ClientDataStepDefs {
 
     @Then("I send DELETE request to delete created {string} data validate data removal")
     public void i_send_delete_request_to_delete_created_data_validate_data_removal(String block) {
-        APIMap.getApiValidator(block).delete();
-        APIMap.getApiValidator(block).validateDeletion();
+        PayLoadValidator validator = APIMap.getApiValidator(block);
+        validator.delete();
+        validator.validateDeletion();
+        // "validate data removal" must prove the entity is gone, not only that DELETE answered 200.
+        validator.get();
+        Assert.assertEquals(validator.fetchLatestResponse().statusCode(), 404,
+                block + " should not be retrievable after DELETE (GET after delete)");
     }
 }

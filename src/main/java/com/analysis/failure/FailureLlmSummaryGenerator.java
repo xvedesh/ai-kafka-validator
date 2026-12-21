@@ -12,12 +12,18 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class FailureLlmSummaryGenerator {
-    private final OpenAiCompatibleConfig config = OpenAiCompatibleConfig.forFailureAnalysis();
+    private final OpenAiCompatibleConfig config;
     private final OpenAiCompatibleClient client = new OpenAiCompatibleClient();
-    private final RetrievalService retrievalService;
+    private final Path projectRoot;
+    private RetrievalService retrievalService;
 
     public FailureLlmSummaryGenerator(Path projectRoot) {
-        this.retrievalService = buildRetrievalService(projectRoot);
+        this(projectRoot, OpenAiCompatibleConfig.forFailureAnalysis());
+    }
+
+    FailureLlmSummaryGenerator(Path projectRoot, OpenAiCompatibleConfig config) {
+        this.projectRoot = projectRoot;
+        this.config = config;
     }
 
     public boolean isAvailable() {
@@ -27,6 +33,11 @@ public class FailureLlmSummaryGenerator {
     public String tryGenerateSummary(List<FailureAnalysis> analyses, String mode) {
         if (!isAvailable() || analyses == null || analyses.isEmpty()) {
             return null;
+        }
+
+        if (retrievalService == null) {
+            // Built lazily: the keyword retrieval only feeds the opt-in LLM prompt.
+            retrievalService = buildRetrievalService(projectRoot);
         }
 
         try {

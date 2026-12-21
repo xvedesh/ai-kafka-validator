@@ -1,0 +1,81 @@
+{
+  "label": "after-task1-unit-offline",
+  "notes": [
+    "Local Windows 11, JDK 17.0.11 (JBR), OPENAI_API_KEY removed from the process environment.",
+    "command: ./mvnw -B test -Dtestng.suite.file=testng-unit.xml (no broker, no server)"
+  ],
+  "testng": {
+    "source": "<outside-repo>/lanes/after-task1-unit/testng-results.xml",
+    "counts": {
+      "total": 31,
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0,
+      "ignored": 0
+    },
+    "perClass": {
+      "com.analysis.ai.rag.RetrievalServiceTest": {
+        "PASS": 4
+      },
+      "com.analysis.failure.FailureAgentSupportTest": {
+        "PASS": 7
+      },
+      "com.analysis.failure.FailureAnalyzerTest": {
+        "PASS": 10
+      },
+      "com.kafka.EntityKafkaEventValidatorTest": {
+        "PASS": 10
+      }
+    },
+    "failures": []
+  },
+  "jacoco": {
+    "main": {
+      "source": "<outside-repo>/lanes/after-task1-unit/jacoco-main.csv",
+      "excludedClasses": 0,
+      "excludePattern": null,
+      "total": {
+        "linesCovered": 720,
+        "linesTotal": 1205,
+        "linePct": 59.8,
+        "branchesCovered": 344,
+        "branchesTotal": 634,
+        "branchPct": 54.3
+      },
+      "perPackage": {
+        "com.analysis.ai": {
+          "linesCovered": 57,
+          "linesTotal": 123,
+          "linePct": 46.3,
+          "branchesCovered": 28,
+          "branchesTotal": 72,
+          "branchPct": 38.9
+        },
+        "com.analysis.ai.rag": {
+          "linesCovered": 162,
+          "linesTotal": 171,
+          "linePct": 94.7,
+          "branchesCovered": 93,
+          "branchesTotal": 122,
+          "branchPct": 76.2
+        },
+        "com.analysis.failure": {
+          "linesCovered": 440,
+          "linesTotal": 837,
+          "linePct": 52.6,
+          "branchesCovered": 218,
+          "branchesTotal": 432,
+          "branchPct": 50.5
+        },
+        "com.analysis.failure.model": {
+          "linesCovered": 61,
+          "linesTotal": 74,
+          "linePct": 82.4,
+          "branchesCovered": 5,
+          "branchesTotal": 8,
+          "branchPct": 62.5
+        }
+      }
+    }
+  }
+}

@@ -144,9 +144,22 @@ public class KafkaEventConsumer implements AutoCloseable {
                             .map(partitionInfo -> new TopicPartition(topic, partitionInfo.partition()))
                             .collect(Collectors.toList());
                     consumer.assign(partitions);
-                    consumer.seekToBeginning(partitions);
-                    TestLogger.log("Kafka consumer assigned partitions " + partitions + " for topic " + topic);
-                    TestLogger.attach("topic=" + topic + System.lineSeparator() + "partitions=" + partitions,
+                    String startPosition = KafkaConfig.getConsumerStartPosition();
+                    if ("beginning".equals(startPosition)) {
+                        consumer.seekToBeginning(partitions);
+                    } else {
+                        consumer.seekToEnd(partitions);
+                    }
+                    // seekTo* is lazy; resolving the positions now pins the scenario's starting point
+                    // before the API action runs, so only events published afterwards are candidates.
+                    List<String> startOffsets = partitions.stream()
+                            .map(partition -> partition.partition() + "@" + consumer.position(partition))
+                            .collect(Collectors.toList());
+                    TestLogger.log("Kafka consumer assigned partitions " + partitions + " for topic " + topic
+                            + " starting at " + startPosition + " offsets " + startOffsets);
+                    TestLogger.attach("topic=" + topic + System.lineSeparator() + "partitions=" + partitions
+                                    + System.lineSeparator() + "startPosition=" + startPosition
+                                    + System.lineSeparator() + "startOffsets=" + startOffsets,
                             "Kafka Consumer Assignment");
                     return;
                 }

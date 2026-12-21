@@ -43,12 +43,13 @@ public class RerunCommandBuilder {
 
         Properties config = loadConfig();
 
-        String baseUri = config.getProperty("baseURI", "http://localhost:3000");
-        String kafkaBootstrap = config.getProperty("kafkaBootstrapServers", "localhost:9092");
-        String clientTopic = config.getProperty("kafkaClientEventsTopic", "client-events");
-        String accountTopic = config.getProperty("kafkaAccountEventsTopic", "account-events");
-        String portfolioTopic = config.getProperty("kafkaPortfolioEventsTopic", "portfolio-events");
-        String transactionTopic = config.getProperty("kafkaTransactionEventsTopic", "transaction-events");
+        // Same resolution order as the Java test layer: JVM property, environment, config.properties.
+        String baseUri = resolve(config, "baseURI", "BASE_URI", "http://localhost:3000");
+        String kafkaBootstrap = resolve(config, "kafkaBootstrapServers", "KAFKA_BOOTSTRAP_SERVERS", "localhost:9092");
+        String clientTopic = resolve(config, "kafkaClientEventsTopic", "KAFKA_CLIENT_EVENTS_TOPIC", "client-events");
+        String accountTopic = resolve(config, "kafkaAccountEventsTopic", "KAFKA_ACCOUNT_EVENTS_TOPIC", "account-events");
+        String portfolioTopic = resolve(config, "kafkaPortfolioEventsTopic", "KAFKA_PORTFOLIO_EVENTS_TOPIC", "portfolio-events");
+        String transactionTopic = resolve(config, "kafkaTransactionEventsTopic", "KAFKA_TRANSACTION_EVENTS_TOPIC", "transaction-events");
 
         String tagExpression = buildTagExpression(analyses);
 
@@ -92,6 +93,18 @@ public class RerunCommandBuilder {
             }
         }
         return result;
+    }
+
+    private static String resolve(Properties config, String propertyKey, String envKey, String defaultValue) {
+        String fromProperty = System.getProperty(propertyKey);
+        if (fromProperty != null && !fromProperty.isBlank()) {
+            return fromProperty.trim();
+        }
+        String fromEnv = System.getenv(envKey);
+        if (fromEnv != null && !fromEnv.isBlank()) {
+            return fromEnv.trim();
+        }
+        return config.getProperty(propertyKey, defaultValue);
     }
 
     private Properties loadConfig() {

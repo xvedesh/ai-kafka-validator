@@ -1,0 +1,8 @@
+# FailureAnalyzerTest against the BASELINE classifier (step text and error searched together)
+# ./mvnw -B test -Dtestng.suite.file=testng-unit.xml   (local, offline)
+[ERROR] Tests run: 30, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 1.425 s <<< FAILURE! - in TestSuite
+[ERROR] com.analysis.failure.FailureAnalyzerTest.classifiesRealFrameworkMessages[relationship rule message, com.analysis.failure.model.FailureEvidence@42e25b0b, API_ASSERTION_FAILURE](5)  Time elapsed: 0.006 s  <<< FAILURE!
+[ERROR] com.analysis.failure.FailureAnalyzerTest.expectationWordingInTheStepDoesNotOverrideTheActualError  Time elapsed: 0.001 s  <<< FAILURE!
+[ERROR]   FailureAnalyzerTest.classifiesRealFrameworkMessages:60 relationship rule message expected [API_ASSERTION_FAILURE] but found [RELATIONSHIP_VALIDATION_FAILURE]
+[ERROR]   FailureAnalyzerTest.expectationWordingInTheStepDoesNotOverrideTheActualError:74 expected [API_ASSERTION_FAILURE] but found [RELATIONSHIP_VALIDATION_FAILURE]
+[ERROR] Tests run: 30, Failures: 2, Errors: 0, Skipped: 0

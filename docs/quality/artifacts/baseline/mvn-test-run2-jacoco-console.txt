@@ -1,0 +1,8 @@
+[INFO] --- jacoco:0.8.12:prepare-agent (default-cli) @ ai-kafka-validator ---
+[INFO] argLine set to -javaagent:<m2>\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.12\\org.jacoco.agent-0.8.12-runtime.jar=destfile=<repo>\\target\\jacoco.exec
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.303 s - in TestSuite
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- jacoco:0.8.12:report (default-cli) @ ai-kafka-validator ---
+[INFO] Loading execution data file <repo>\target\jacoco.exec
+[INFO] BUILD SUCCESS
+[INFO] Total time:  27.006 s

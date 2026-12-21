@@ -1,0 +1,13 @@
+# ConsumerFreshnessIT against BASELINE consumer logic (seekToBeginning), local, live broker
+# ./mvnw -B test -Dtestng.suite.file=testng-kafka-it.xml
+[ERROR] Tests run: 3, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 3.272 s <<< FAILURE! - in TestSuite
+[ERROR] com.kafka.it.ConsumerFreshnessIT.clientConsumerIgnoresEventsPublishedBeforeItStarted  Time elapsed: 1.268 s  <<< FAILURE!
+java.lang.AssertionError: Expected AssertionError to be thrown, but nothing was thrown
+[ERROR] com.kafka.it.ConsumerFreshnessIT.entityConsumerIgnoresEventsPublishedBeforeItStarted  Time elapsed: 0.555 s  <<< FAILURE!
+java.lang.AssertionError: Expected AssertionError to be thrown, but nothing was thrown
+[ERROR] com.kafka.it.ConsumerFreshnessIT.negativeAssertionIsNotTrippedByAStaleEvent  Time elapsed: 0.558 s  <<< FAILURE!
+java.lang.AssertionError: Unexpected Kafka event found on topic 'account-events' with key='A-stale-8bd29b4c-5b2b-4052-a9f4-e81af47c4906' and eventType='ACCOUNT_UPDATED'
+[ERROR]   ConsumerFreshnessIT.clientConsumerIgnoresEventsPublishedBeforeItStarted:87 Expected AssertionError to be thrown, but nothing was thrown
+[ERROR]   ConsumerFreshnessIT.entityConsumerIgnoresEventsPublishedBeforeItStarted:57 Expected AssertionError to be thrown, but nothing was thrown
+[ERROR] Tests run: 3, Failures: 3, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
