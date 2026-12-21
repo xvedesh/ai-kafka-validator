@@ -29,6 +29,7 @@ Current supported categories:
 - `API_ASSERTION_FAILURE`
 - `KAFKA_EVENT_NOT_FOUND`
 - `KAFKA_PAYLOAD_MISMATCH`
+- `EVENT_CONTRACT_VIOLATION` (event contract v1; the analysis also reports the named contract reason and the cited events)
 - `RELATIONSHIP_VALIDATION_FAILURE`
 - `DELETE_DEPENDENCY_FAILURE`
 - `CONFIGURATION_ERROR`
@@ -67,3 +68,10 @@ Optional AI summary mode:
 - failure-agent-specific overrides: `FAILURE_LLM_API_KEY`, `FAILURE_LLM_MODEL`, `FAILURE_LLM_BASE_URL`, `FAILURE_LLM_TEMPERATURE`
 
 When LLM mode is available, the failure agent adds a short AI summary on top of the deterministic report. If model access is unavailable, it falls back to the deterministic report only without breaking the analysis flow.
+
+Live model calls:
+
+- the category, cited events and fix proposals are deterministic (rules and regular expressions)
+- the optional LLM summary needs an explicit opt-in: `-Dfailure.llm.enabled=true` or `FAILURE_LLM_ENABLED=true`, plus an API key and model
+- without the opt-in the key is not read and no request is made, even when a key is present in the environment
+- `new FailureAnalyzer(root, false)` disables the event contract rule and cited events; the diagnosis eval uses it as the pre-contract ablation

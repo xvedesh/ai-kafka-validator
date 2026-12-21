@@ -1,0 +1,115 @@
+{
+  "label": "after-task2-unit-offline",
+  "notes": [
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment.",
+    "command: ./mvnw -B test -Dtestng.suite.file=testng-unit.xml (no broker, no server)"
+  ],
+  "testng": {
+    "source": "<outside-repo>/lanes/after-task2-unit/testng-results.xml",
+    "counts": {
+      "total": 71,
+      "passed": 71,
+      "failed": 0,
+      "skipped": 0,
+      "ignored": 0
+    },
+    "perClass": {
+      "com.analysis.ai.rag.RetrievalServiceTest": {
+        "PASS": 4
+      },
+      "com.analysis.eval.DiagnosisEvalTest": {
+        "PASS": 3
+      },
+      "com.analysis.failure.EventContractDiagnosisTest": {
+        "PASS": 3
+      },
+      "com.analysis.failure.FailureAgentSupportTest": {
+        "PASS": 7
+      },
+      "com.analysis.failure.FailureAnalyzerTest": {
+        "PASS": 10
+      },
+      "com.contract.ChainContractEvaluatorTest": {
+        "PASS": 12
+      },
+      "com.contract.ContractReplayTest": {
+        "PASS": 13
+      },
+      "com.contract.EventSchemaRegistryTest": {
+        "PASS": 6
+      },
+      "com.contract.TraceContextTest": {
+        "PASS": 3
+      },
+      "com.kafka.EntityKafkaEventValidatorTest": {
+        "PASS": 10
+      }
+    },
+    "failures": []
+  },
+  "jacoco": {
+    "main": {
+      "source": "<outside-repo>/lanes/after-task2-unit/jacoco-main.csv",
+      "excludedClasses": 0,
+      "excludePattern": null,
+      "total": {
+        "linesCovered": 1435,
+        "linesTotal": 1977,
+        "linePct": 72.6,
+        "branchesCovered": 745,
+        "branchesTotal": 1154,
+        "branchPct": 64.6
+      },
+      "perPackage": {
+        "com.analysis.ai": {
+          "linesCovered": 57,
+          "linesTotal": 123,
+          "linePct": 46.3,
+          "branchesCovered": 28,
+          "branchesTotal": 72,
+          "branchPct": 38.9
+        },
+        "com.analysis.ai.rag": {
+          "linesCovered": 164,
+          "linesTotal": 171,
+          "linePct": 95.9,
+          "branchesCovered": 100,
+          "branchesTotal": 122,
+          "branchPct": 82.0
+        },
+        "com.analysis.eval": {
+          "linesCovered": 167,
+          "linesTotal": 179,
+          "linePct": 93.3,
+          "branchesCovered": 58,
+          "branchesTotal": 66,
+          "branchPct": 87.9
+        },
+        "com.analysis.failure": {
+          "linesCovered": 500,
+          "linesTotal": 897,
+          "linePct": 55.7,
+          "branchesCovered": 254,
+          "branchesTotal": 475,
+          "branchPct": 53.5
+        },
+        "com.analysis.failure.model": {
+          "linesCovered": 67,
+          "linesTotal": 81,
+          "linePct": 82.7,
+          "branchesCovered": 5,
+          "branchesTotal": 8,
+          "branchPct": 62.5
+        },
+        "com.contract": {
+          "linesCovered": 480,
+          "linesTotal": 526,
+          "linePct": 91.3,
+          "branchesCovered": 300,
+          "branchesTotal": 411,
+          "branchPct": 73.0
+        }
+      }
+    }
+  }
+}

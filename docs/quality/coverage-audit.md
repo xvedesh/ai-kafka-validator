@@ -168,6 +168,26 @@ Artifacts: `artifacts/baseline/e2e-summary.json`, `artifacts/baseline/jacoco-*.c
 `artifacts/after/task1-*-summary.json`, `artifacts/after/task1-*-jacoco-*.csv`,
 `artifacts/after/agent-coverage-after-task1.txt`.
 
+After Task 2 (same tools and exclusions; the denominators grow because Task 2 added `com.contract` and
+`com.analysis.eval` to `src/main` and the `@EventContract` step code to `src/test`, so these numbers are not
+comparable to the columns above):
+
+| Lane | Scope (denominator) | After Task 2 |
+|---|---|---|
+| Unit, offline (71 tests) | `src/main`, lines / branches | 1435 / 1977 = **72.6%**, 745 / 1154 = **64.6%** (`com.contract` 91.3% / 73.0%, `com.analysis.eval` 93.3% / 87.9%) |
+| E2E, live broker (34 scenarios, 239 steps) | `src/main` | 516 / 1977 = **26.1%**, 203 / 1154 = **17.6%** (`com.contract` 63.5% / 38.9%: only the clean path runs live) |
+| E2E, live broker | `src/test` framework classes | 1466 / 1579 = **92.8%**, 116 / 182 = **63.7%** |
+| Kafka utility IT | consumer freshness | 3 / 3 passed (not a coverage lane) |
+| Python agent unit, offline | `agent/` | **41%** (unchanged; 8 / 8 tests) |
+
+Artifacts: `artifacts/after/task2-unit-summary.json`, `artifacts/after/task2-e2e-summary.json`,
+`artifacts/after/task2-kafka-it-summary.json`.
+
+The three mutants were re-run against the final suite (34 scenarios): all three are still killed (4, 17 and 4
+failures). Against `skip-patch-put-events` the new `@EventContract` scenario also fails live with
+`EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#<key>:TRANSACTION_PATCHED`
+([evidence](artifacts/after/mutation-probe-after-task2.txt)).
+
 ## 6. Before vs after
 
 | Measure | Baseline | After Task 1 |

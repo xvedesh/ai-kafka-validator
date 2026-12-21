@@ -1,0 +1,26 @@
+# Mutation probe after Task 2 (local, live broker, mock API on 3300). Mutants: scripts/quality/mutation_probe.py --mutant <name>; suite: ./mvnw -B test -Dtestng.suite.file=testng.xml
+
+== mutant delete-keeps-entity
+[ERROR] Tests run: 34, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[ERROR]   CukesRunner.runScenario account should not be retrievable after DELETE (GET after delete) expected [404] but found [200]
+[ERROR]   CukesRunner.runScenario transaction should not be retrievable after DELETE (GET after delete) expected [404] but found [200]
+[ERROR]   CukesRunner.runScenario portfolio should not be retrievable after DELETE (GET after delete) expected [404] but found [200]
+[ERROR]   CukesRunner.runScenario client should not be retrievable after DELETE (GET after delete) expected [404] but found [200]
+
+== mutant bad-event-timestamp
+[ERROR] Tests run: 34, Failures: 17, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[ERROR]   CukesRunner.runScenario Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T15:07:48.073324300Z) expected [false] but found [true]
+[ERROR]   CukesRunner.runScenario Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T15:07:49.390943400Z) expected [false] but found [true]
+[ERROR]   CukesRunner.runScenario Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T15:07:48.905263Z) expected [false] but found [true]
+[ERROR]   CukesRunner.runScenario Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T15:07:59.006053400Z) expected [false] but found [true]
+[ERROR]   CukesRunner.runScenario Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T15:07:59.143387800Z) expected [false] but found [true]
+
+== mutant skip-patch-put-events
+[ERROR] Tests run: 34, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[ERROR]   CukesRunner.runScenario EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#T7727093793:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T7727093793 succeeded but no TRANSACTION_PATCHED 
+[ERROR]   CukesRunner.runScenario Timed out after 10000 ms waiting for Kafka event on topic 'account-events' with key='A085408' and eventType='ACCOUNT_PATCHED'. Inspected records: [key=A676924,eventType=ACCOUNT_CREATED,offset=241, key=A956118,eventType=ACCOUNT
+[ERROR]   CukesRunner.runScenario Timed out after 10000 ms waiting for Kafka event on topic 'transaction-events' with key='T344670643' and eventType='TRANSACTION_PATCHED'. Inspected records: [key=T468628713,eventType=TRANSACTION_CREATED,offset=247, key=T468628
+[ERROR]   CukesRunner.runScenario Timed out after 10000 ms waiting for Kafka event on topic 'portfolio-events' with key='P543812' and eventType='PORTFOLIO_UPDATED'. Inspected records: [key=P762425,eventType=PORTFOLIO_CREATED,offset=189, key=P762425,eventType=P
