@@ -74,12 +74,12 @@
       "provenance": "captured-live: @EventContract scenario against the server started with --seeded-fault=transaction-amount-as-string",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: SCHEMA_VIOLATION on event=transaction-events/0@158 eventId=f9d779f6-9084-4a85-b69c-b0e67cad3c71 pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected (2 finding(s) for SCHEMA_VIOLATION; also HTTP_EVENT_MISMATCH) traceId=9f480d28bb0d47e3ed1077880bc00f50\n  - SCHEMA_VIOLATION event=transaction-events/0@158 eventId=f9d779f6-9084-4a85-b69c-b0e67cad3c71 pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - SCHEMA_VIOLATION event=transaction-events/0@159 eventId=1898c73f-b2c6-4d64-87cb-bd439aad685f pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@158 eventId=f9d779f6-9084-4a85-b69c-b0e67cad3c71 pointer=/payload/amount expected=integer 27680 actual=string \"27680\" - event payload differs from the HTTP 201 response body of POST /transactions\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@159 eventId=1898c73f-b2c6-4d64-87cb-bd439aad685f pointer=/payload/amount expected=integer 4355 actual=string \"4355\" - event payload differs from the HTTP 200 response body of PATCH /transactions/T7300347945\n  replay: ReplayGate target/event-contract/live/chain-9f480d28bb0d47e3ed1077880bc00f50.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: SCHEMA_VIOLATION on event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected (2 finding(s) for SCHEMA_VIOLATION; also HTTP_EVENT_MISMATCH) traceId=28030ec3998cc838bdcc4f8fb7359027\n  - SCHEMA_VIOLATION event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - SCHEMA_VIOLATION event=transaction-events/0@3 eventId=a0f7f0a3-d26b-410b-985d-4ae01217e558 pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer 25604 actual=string \"25604\" - event payload differs from the HTTP 201 response body of POST /transactions\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@3 eventId=a0f7f0a3-d26b-410b-985d-4ae01217e558 pointer=/payload/amount expected=integer 43220 actual=string \"43220\" - event payload differs from the HTTP 200 response body of PATCH /transactions/T7843696750\n  replay: ReplayGate target/event-contract/live/chain-28030ec3998cc838bdcc4f8fb7359027.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "SCHEMA_VIOLATION",
         "evidence": [
-          "transaction-events/0@158"
+          "transaction-events/0@2"
         ]
       },
       "expectedSourceFile": "server/kafkaPublisher.js"
@@ -112,12 +112,12 @@
       "provenance": "offline-replay: ReplayGate output for contract-replay/v1/missing-event.json, wrapped as the live step reports it",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#T3859301366:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T3859301366 succeeded but no TRANSACTION_PATCHED for key T3859301366 was consumed from transaction-events (1 finding(s) for MISSING_EVENT) traceId=6cda3358954d9fbf84ac80af60d13f70\n  replay: ReplayGate src/test/resources/contract-replay/v1/missing-event.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#T2395829802:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T2395829802 succeeded but no unclaimed TRANSACTION_PATCHED for key T2395829802 was consumed from transaction-events (1 finding(s) for MISSING_EVENT) traceId=9396a659fb83f1e487329fe1192c814e\n  - MISSING_EVENT event=transaction-events#T2395829802:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T2395829802 succeeded but no unclaimed TRANSACTION_PATCHED for key T2395829802 was consumed from transaction-events\n  replay: ReplayGate src/test/resources/contract-replay/v1/missing-event.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "MISSING_EVENT",
         "evidence": [
-          "transaction-events#T3859301366:TRANSACTION_PATCHED"
+          "transaction-events#T2395829802:TRANSACTION_PATCHED"
         ]
       },
       "expectedSourceFile": "server/kafkaPublisher.js"
@@ -127,12 +127,12 @@
       "provenance": "offline-replay: ReplayGate output for contract-replay/v1/out-of-order-same-key.json, wrapped as the live step reports it",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: OUT_OF_ORDER_PER_KEY on event=transaction-events/0@157 eventId=e3a50c32-9d02-4b3e-a21b-4e8e85cdd4e9 pointer=/eventType expected=first event for key T3859301366 actual=TRANSACTION_CREATED after TRANSACTION_PATCHED at transaction-events/0@156 - lifecycle order broken within the key's partition (2 finding(s) for OUT_OF_ORDER_PER_KEY) traceId=6cda3358954d9fbf84ac80af60d13f70\n  replay: ReplayGate src/test/resources/contract-replay/v1/out-of-order-same-key.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: OUT_OF_ORDER_PER_KEY on event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/eventType expected=first event for key T2395829802 actual=TRANSACTION_CREATED after TRANSACTION_PATCHED at transaction-events/0@0 - lifecycle order broken within the key's partition (2 finding(s) for OUT_OF_ORDER_PER_KEY) traceId=9396a659fb83f1e487329fe1192c814e\n  - OUT_OF_ORDER_PER_KEY event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/eventType expected=first event for key T2395829802 actual=TRANSACTION_CREATED after TRANSACTION_PATCHED at transaction-events/0@0 - lifecycle order broken within the key's partition\n  - OUT_OF_ORDER_PER_KEY event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/timestamp expected=>= 2026-12-21T15:31:10.745Z (transaction-events/0@0) actual=2026-12-21T15:31:10.719Z - timestamps for one key must not go backwards in offset order\n  replay: ReplayGate src/test/resources/contract-replay/v1/out-of-order-same-key.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "OUT_OF_ORDER_PER_KEY",
         "evidence": [
-          "transaction-events/0@157"
+          "transaction-events/0@1"
         ]
       },
       "expectedSourceFile": "server/kafkaPublisher.js"
@@ -142,12 +142,12 @@
       "provenance": "offline-replay: ReplayGate output for contract-replay/v1/duplicate-conflict.json, wrapped as the live step reports it",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: DUPLICATE_CONFLICT on event=transaction-events/0@158 eventId=e3a50c32-9d02-4b3e-a21b-4e8e85cdd4e9 pointer=/payload/amount expected=integer 96718 actual=integer 96719 - eventId already used by transaction-events/0@156 for different content (1 finding(s) for DUPLICATE_CONFLICT) traceId=6cda3358954d9fbf84ac80af60d13f70\n  replay: ReplayGate src/test/resources/contract-replay/v1/duplicate-conflict.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: DUPLICATE_CONFLICT on event=transaction-events/0@2 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/amount expected=integer 30737 actual=integer 30738 - eventId already used by transaction-events/0@0 for different content (1 finding(s) for DUPLICATE_CONFLICT) traceId=9396a659fb83f1e487329fe1192c814e\n  - DUPLICATE_CONFLICT event=transaction-events/0@2 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/amount expected=integer 30737 actual=integer 30738 - eventId already used by transaction-events/0@0 for different content\n  replay: ReplayGate src/test/resources/contract-replay/v1/duplicate-conflict.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "DUPLICATE_CONFLICT",
         "evidence": [
-          "transaction-events/0@158"
+          "transaction-events/0@2"
         ]
       },
       "expectedSourceFile": "server/kafkaPublisher.js"
@@ -157,12 +157,12 @@
       "provenance": "offline-replay: ReplayGate output for contract-replay/v1/trace-context-broken.json, wrapped as the live step reports it",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: TRACE_CONTEXT_BROKEN on event=account-events/0@165 eventId=35caa6ff-541b-4223-bec9-e0445d735112 pointer=header:traceparent expected=6cda3358954d9fbf84ac80af60d13f70 actual=missing - Kafka record does not carry the HTTP request's trace (1 finding(s) for TRACE_CONTEXT_BROKEN) traceId=6cda3358954d9fbf84ac80af60d13f70\n  replay: ReplayGate src/test/resources/contract-replay/v1/trace-context-broken.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: TRACE_CONTEXT_BROKEN on event=account-events/0@0 eventId=8db48585-cf0d-4020-b77a-51872b2f97a2 pointer=header:traceparent expected=9396a659fb83f1e487329fe1192c814e actual=missing - Kafka record does not carry the HTTP request's trace (1 finding(s) for TRACE_CONTEXT_BROKEN) traceId=9396a659fb83f1e487329fe1192c814e\n  - TRACE_CONTEXT_BROKEN event=account-events/0@0 eventId=8db48585-cf0d-4020-b77a-51872b2f97a2 pointer=header:traceparent expected=9396a659fb83f1e487329fe1192c814e actual=missing - Kafka record does not carry the HTTP request's trace\n  replay: ReplayGate src/test/resources/contract-replay/v1/trace-context-broken.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "TRACE_CONTEXT_BROKEN",
         "evidence": [
-          "account-events/0@165"
+          "account-events/0@0"
         ]
       },
       "expectedSourceFile": "server/kafkaPublisher.js"
@@ -172,12 +172,12 @@
       "provenance": "offline-replay: ReplayGate output for contract-replay/v1/chain-link-broken.json, wrapped as the live step reports it",
       "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
       "step": "Then the captured chain should satisfy event contract v1",
-      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: CHAIN_LINK_BROKEN on event=transaction-events/0@156 eventId=e3a50c32-9d02-4b3e-a21b-4e8e85cdd4e9 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_CREATED does not reference the chain's currency (2 finding(s) for CHAIN_LINK_BROKEN) traceId=6cda3358954d9fbf84ac80af60d13f70\n  replay: ReplayGate src/test/resources/contract-replay/v1/chain-link-broken.json",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: CHAIN_LINK_BROKEN on event=transaction-events/0@0 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_CREATED does not reference the chain's currency (2 finding(s) for CHAIN_LINK_BROKEN) traceId=9396a659fb83f1e487329fe1192c814e\n  - CHAIN_LINK_BROKEN event=transaction-events/0@0 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_CREATED does not reference the chain's currency\n  - CHAIN_LINK_BROKEN event=transaction-events/0@1 eventId=40095079-90ee-47e7-9a98-277b3279af01 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_PATCHED does not reference the chain's currency\n  replay: ReplayGate src/test/resources/contract-replay/v1/chain-link-broken.json",
       "label": {
         "category": "EVENT_CONTRACT_VIOLATION",
         "contractReason": "CHAIN_LINK_BROKEN",
         "evidence": [
-          "transaction-events/0@156"
+          "transaction-events/0@0"
         ]
       },
       "expectedSourceFile": "server/index.js"

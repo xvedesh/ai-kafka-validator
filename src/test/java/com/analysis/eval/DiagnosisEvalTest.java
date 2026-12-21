@@ -29,23 +29,32 @@ public class DiagnosisEvalTest {
     @Test
     public void everyCaseIsScoredByEverySystemAndNoModelIsCalled() {
         Assert.assertEquals(scorecard.path("cases").asInt(), 16);
-        Assert.assertEquals(systems.keySet().size(), 3);
+        Assert.assertEquals(systems.keySet().size(), 5);
         Assert.assertTrue(scorecard.path("llmLane").asText().startsWith("not run"));
         Assert.assertTrue(Files.exists(Paths.get("target/diagnosis-eval-test/scorecard.md")));
     }
 
     @Test
     public void contractAwareAnalyzerDoesNotRegress() {
-        JsonNode shipped = systems.get("analyzer-contract-aware");
+        JsonNode shipped = systems.get("analyzer-shipped");
         Assert.assertTrue(shipped.path("primaryCorrect").asInt() >= 13, shipped.toString());
         Assert.assertEquals(shipped.path("evidenceAt1").asInt(), shipped.path("evidenceCases").asInt(), shipped.toString());
         Assert.assertEquals(shipped.path("contractReasonCorrect").asInt(), shipped.path("contractCases").asInt());
     }
 
     @Test
-    public void shippedAnalyzerBeatsBothComparisonPoints() {
-        int shipped = systems.get("analyzer-contract-aware").path("primaryCorrect").asInt();
-        Assert.assertTrue(shipped > systems.get("analyzer-pre-contract").path("primaryCorrect").asInt());
-        Assert.assertTrue(shipped > systems.get("naive-keyword-baseline").path("primaryCorrect").asInt());
+    public void shippedAnalyzerBeatsEveryComparisonPoint() {
+        int shipped = systems.get("analyzer-shipped").path("primaryCorrect").asInt();
+        for (String other : new String[]{"naive-keyword", "naive-keyword+contract", "analyzer-pre-task2", "analyzer-without-contract-rule"}) {
+            Assert.assertTrue(shipped > systems.get(other).path("primaryCorrect").asInt(), other);
+        }
+    }
+
+    @Test
+    public void contractReasonIsParsingThatAnyLineReaderGets() {
+        // Disclosed in the scorecard: reading the evaluator's own line is enough for the contract-reason score.
+        Assert.assertEquals(systems.get("naive-keyword+contract").path("contractReasonCorrect").asInt(),
+                systems.get("analyzer-shipped").path("contractReasonCorrect").asInt());
+        Assert.assertEquals(systems.get("analyzer-pre-task2").path("evidenceAt1").asInt(), 0, "no citation feature before Task 2");
     }
 }

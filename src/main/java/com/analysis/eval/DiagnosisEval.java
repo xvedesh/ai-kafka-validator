@@ -30,7 +30,9 @@ import java.util.Map;
  * deterministic: no model is called. What is measured, and by what:
  * <ul>
  *   <li>primary diagnosis (category) - rule-based classifier in {@link FailureAnalyzer}; no LLM involvement;</li>
- *   <li>contract reason and cited event evidence - regular expressions in {@code EventEvidenceExtractor};</li>
+ *   <li>contract reason and cited event evidence - regular expressions in {@code EventEvidenceExtractor}. The
+ *       contract reason is the analyzer reading the evaluator's own {@code EVENT CONTRACT FAILED: <REASON>} line, so
+ *       it measures parsing, not diagnosis; the {@code naive-keyword+contract} system shows that;</li>
  *   <li>retrieval hit@3 - keyword retrieval ({@link RetrievalService}) that would feed the opt-in LLM prompt.</li>
  * </ul>
  * The optional LLM summary (free text) is not part of any score and is reported as "not run".
@@ -71,22 +73,22 @@ public final class DiagnosisEval {
 
     public static JsonNode run(Path projectRoot, Path labeledSet, Path outputDir) throws IOException {
         JsonNode set = MAPPER.readTree(labeledSet.toFile());
-        FailureAnalyzer contractAware = new FailureAnalyzer(projectRoot, true);
-        FailureAnalyzer preContract = new FailureAnalyzer(projectRoot, false);
+        FailureAnalyzer shipped = new FailureAnalyzer(projectRoot, true, true);
+        FailureAnalyzer withoutContractRule = new FailureAnalyzer(projectRoot, false, true);
+        FailureAnalyzer preTask2 = new FailureAnalyzer(projectRoot, false, false);
+        NaiveKeywordBaseline naive = NaiveKeywordBaseline.plain();
+        NaiveKeywordBaseline naiveContract = NaiveKeywordBaseline.withContractKeyword();
         List<DiagnosisSystem> systems = List.of(
-                system("naive-keyword-baseline", "one keyword table over scenario+step+error, first hit wins; cites every topic/partition@offset token",
-                        evidence -> new Diagnosis(NaiveKeywordBaseline.classify(evidence), null,
-                                NaiveKeywordBaseline.citedEvents(evidence), null)),
-                system("analyzer-pre-contract", "FailureAnalyzer rules without the event contract rule and without cited events (contractAware=false)",
-                        evidence -> {
-                            FailureAnalysis analysis = preContract.analyze(evidence);
-                            return new Diagnosis(analysis.getCategory(), analysis.getContractReason(), analysis.getCitedEvents(), analysis);
-                        }),
-                system("analyzer-contract-aware", "FailureAnalyzer as shipped: contract rule + EventEvidenceExtractor (contractAware=true)",
-                        evidence -> {
-                            FailureAnalysis analysis = contractAware.analyze(evidence);
-                            return new Diagnosis(analysis.getCategory(), analysis.getContractReason(), analysis.getCitedEvents(), analysis);
-                        }));
+                system("naive-keyword", "one keyword table over scenario+step+error, first hit wins; cites every topic/partition@offset token",
+                        evidence -> new Diagnosis(naive.classify(evidence), naive.contractReason(evidence), naive.citedEvents(evidence), null)),
+                system("naive-keyword+contract", "naive-keyword plus \"event contract failed\" checked first and the reason read from that line by one regex",
+                        evidence -> new Diagnosis(naiveContract.classify(evidence), naiveContract.contractReason(evidence),
+                                naiveContract.citedEvents(evidence), null)),
+                analyzer("analyzer-pre-task2", "FailureAnalyzer as before Task 2: no contract rule and no event citation, so its cited-event "
+                        + "and contract-reason scores are 0 by construction", preTask2),
+                analyzer("analyzer-without-contract-rule", "shipped analyzer minus the one contract string match (EventEvidenceExtractor still on); "
+                        + "isolates what that single line contributes to the category score", withoutContractRule),
+                analyzer("analyzer-shipped", "FailureAnalyzer as shipped: contract rule + EventEvidenceExtractor", shipped));
 
         RetrievalService retrieval = new RetrievalService(new ProjectKnowledgeBase(projectRoot).load());
 
@@ -100,6 +102,15 @@ public final class DiagnosisEval {
         scorecard.put("llmLane", "not run - the LLM summary is opt-in (-Dfailure.llm.enabled=true) and never decides the category; "
                 + "awaiting approval for model spend");
         scorecard.put("labelingRule", set.path("labelingRule").asText());
+        scorecard.put("contractReasonNote", "the contract reason is read from the evaluator's own 'EVENT CONTRACT FAILED: <REASON>' line "
+                + "by one regular expression; any system that reads that line gets it (naive-keyword+contract), so it measures parsing, not diagnosis");
+        Map<String, Integer> contractProvenance = new LinkedHashMap<>();
+        set.path("cases").forEach(item -> {
+            if (item.path("label").hasNonNull("contractReason")) {
+                contractProvenance.merge(item.path("provenance").asText().split(":")[0], 1, Integer::sum);
+            }
+        });
+        scorecard.set("contractCaseProvenance", MAPPER.valueToTree(contractProvenance));
         ArrayNode systemResults = scorecard.putArray("systems");
         ArrayNode perCase = scorecard.putArray("perCase");
         Map<String, ObjectNode> caseRows = new LinkedHashMap<>();
@@ -146,7 +157,7 @@ public final class DiagnosisEval {
                 });
                 row.put(system.name(), diagnosis.category() + (diagnosis.contractReason() == null ? "" : "/" + diagnosis.contractReason())
                         + (categoryOk ? " ok" : " MISS") + (at1 == null ? "" : at1 ? " evidence-ok" : " evidence-miss"));
-                if ("analyzer-contract-aware".equals(system.name()) && item.hasNonNull("expectedSourceFile")) {
+                if ("analyzer-shipped".equals(system.name()) && item.hasNonNull("expectedSourceFile")) {
                     List<ProjectChunk> chunks = retrieval.retrieve(FailureLlmSummaryGenerator.retrievalQuery(diagnosis.analysis()), 3);
                     String expectedFile = item.path("expectedSourceFile").asText();
                     boolean hit = chunks.stream().anyMatch(chunk -> chunk.path().replace('\\', '/').endsWith(expectedFile));
@@ -190,6 +201,13 @@ public final class DiagnosisEval {
         return scorecard;
     }
 
+    private static DiagnosisSystem analyzer(String name, String description, FailureAnalyzer analyzer) {
+        return system(name, description, evidence -> {
+            FailureAnalysis analysis = analyzer.analyze(evidence);
+            return new Diagnosis(analysis.getCategory(), analysis.getContractReason(), analysis.getCitedEvents(), analysis);
+        });
+    }
+
     private static DiagnosisSystem system(String name, String description, java.util.function.Function<FailureEvidence, Diagnosis> diagnose) {
         return new DiagnosisSystem() {
             public String name() {
@@ -225,7 +243,10 @@ public final class DiagnosisEval {
                 .append(scorecard.path("labelSetVersion").asText()).append(", n=").append(scorecard.path("cases").asInt())
                 .append(", provenance ").append(scorecard.path("provenance").toString()).append(")\n");
         md.append("- Labeling rule: ").append(scorecard.path("labelingRule").asText()).append("\n");
-        md.append("- LLM lane: ").append(scorecard.path("llmLane").asText()).append("\n\n");
+        md.append("- LLM lane: ").append(scorecard.path("llmLane").asText()).append("\n");
+        md.append("- Contract reason: ").append(scorecard.path("contractReasonNote").asText()).append("\n");
+        md.append("- Contract cases by provenance: ").append(scorecard.path("contractCaseProvenance").toString())
+                .append(" (offline-replay cases are ReplayGate verdicts rendered with the same failure message the live step throws)\n\n");
         md.append("| System | Primary diagnosis | Cited event @1 | All labeled events cited | Contract reason |\n|---|---|---|---|---|\n");
         for (JsonNode system : scorecard.path("systems")) {
             md.append("| `").append(system.path("name").asText()).append("` | ")
@@ -241,12 +262,15 @@ public final class DiagnosisEval {
         md.append("## Systems\n\n");
         scorecard.path("systems").forEach(system -> md.append("- `").append(system.path("name").asText()).append("`: ")
                 .append(system.path("description").asText()).append("\n"));
-        md.append("\n## Per case\n\n| Case | Provenance | Label | naive | pre-contract | contract-aware | retrieval hit |\n|---|---|---|---|---|---|---|\n");
+        List<String> names = new ArrayList<>();
+        scorecard.path("systems").forEach(system -> names.add(system.path("name").asText()));
+        md.append("\n## Per case\n\n| Case | Provenance | Label | ").append(String.join(" | ", names)).append(" | retrieval hit |\n|---|---|---|")
+                .append("---|".repeat(names.size())).append("---|\n");
         for (JsonNode row : scorecard.path("perCase")) {
             md.append("| ").append(row.path("id").asText()).append(" | ").append(row.path("provenance").asText()).append(" | ")
-                    .append(row.path("label").asText()).append(" | ").append(row.path("naive-keyword-baseline").asText()).append(" | ")
-                    .append(row.path("analyzer-pre-contract").asText()).append(" | ").append(row.path("analyzer-contract-aware").asText())
-                    .append(" | ").append(row.has("retrievalHit") ? (row.path("retrievalHit").asBoolean() ? "yes" : "no") : "n/a").append(" |\n");
+                    .append(row.path("label").asText()).append(" | ");
+            names.forEach(name -> md.append(row.path(name).asText()).append(" | "));
+            md.append(row.has("retrievalHit") ? (row.path("retrievalHit").asBoolean() ? "yes" : "no") : "n/a").append(" |\n");
         }
         md.append("\n## Misses\n\n");
         scorecard.path("systems").forEach(system -> system.path("misses").forEach(miss ->

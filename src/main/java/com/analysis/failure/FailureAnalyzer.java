@@ -17,19 +17,30 @@ import java.util.Optional;
 
 public class FailureAnalyzer {
     private final Path projectRoot;
-    private final boolean contractAware;
+    private final boolean contractRule;
+    private final boolean citeEvents;
 
     public FailureAnalyzer(Path projectRoot) {
         this(projectRoot, true);
     }
 
     /**
-     * @param contractAware {@code false} reproduces the analyzer before event contract support (no contract rule,
-     *                      no cited events); used as the ablation baseline in the diagnosis eval.
+     * @param contractAware {@code false} reproduces the analyzer before Task 2 (no contract rule, no cited events);
+     *                      same as {@code FailureAnalyzer(root, contractAware, contractAware)}.
      */
     public FailureAnalyzer(Path projectRoot, boolean contractAware) {
+        this(projectRoot, contractAware, contractAware);
+    }
+
+    /**
+     * @param contractRule classify text containing the evaluator's own {@code EVENT CONTRACT FAILED:} line as
+     *                     {@link FailureCategory#EVENT_CONTRACT_VIOLATION} (one string match on that line)
+     * @param citeEvents   extract cited event references and the named contract reason with {@link EventEvidenceExtractor}
+     */
+    public FailureAnalyzer(Path projectRoot, boolean contractRule, boolean citeEvents) {
         this.projectRoot = projectRoot;
-        this.contractAware = contractAware;
+        this.contractRule = contractRule;
+        this.citeEvents = citeEvents;
     }
 
     public FailureAnalysis analyze(FailureEvidence evidence) {
@@ -39,8 +50,8 @@ public class FailureAnalyzer {
         List<String> nextChecks = buildNextChecks(evidence, category);
         List<com.analysis.failure.model.FixProposal> fixProposals =
                 new FixProposer().propose(category, evidence);
-        List<String> citedEvents = contractAware ? EventEvidenceExtractor.citedEvents(evidence.getErrorMessage()) : List.of();
-        String contractReason = contractAware ? EventEvidenceExtractor.contractReason(evidence.getErrorMessage()) : null;
+        List<String> citedEvents = citeEvents ? EventEvidenceExtractor.citedEvents(evidence.getErrorMessage()) : List.of();
+        String contractReason = citeEvents ? EventEvidenceExtractor.contractReason(evidence.getErrorMessage()) : null;
 
         return new FailureAnalysis(
                 evidence,
@@ -80,7 +91,7 @@ public class FailureAnalyzer {
 
     private FailureCategory classifyText(String combined) {
 
-        if (contractAware && combined.contains("event contract failed:")) {
+        if (contractRule && combined.contains("event contract failed:")) {
             return FailureCategory.EVENT_CONTRACT_VIOLATION;
         }
 
