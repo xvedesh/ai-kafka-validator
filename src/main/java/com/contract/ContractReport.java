@@ -28,6 +28,9 @@ public final class ContractReport {
         ArrayNode semantics = report.putArray("declaredSemantics");
         ChainContractEvaluator.DECLARED_SEMANTICS.forEach(semantics::add);
         report.put("summaryLine", verdict.summaryLine());
+        if (!verdict.passed()) {
+            report.put("failureMessage", verdict.failureMessage(source));
+        }
         report.set("verdict", ReplayFixture.MAPPER.valueToTree(verdict));
         Path json = directory.resolve(name + "-report.json");
         ReplayFixture.MAPPER.writeValue(json.toFile(), report);

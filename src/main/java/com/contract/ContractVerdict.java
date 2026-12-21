@@ -25,6 +25,32 @@ public record ContractVerdict(String status, ContractReason reason, List<Finding
         return findings.stream().filter(finding -> finding.reason() == reason).findFirst().orElse(null);
     }
 
+    /**
+     * The assertion message of a failing chain, identical for the live step and the replay gate: summary line,
+     * up to six findings, and the command that replays the stored capture.
+     */
+    @JsonIgnore
+    public String failureMessage(String capturePath) {
+        StringBuilder message = new StringBuilder(summaryLine());
+        findings.stream().limit(6).forEach(finding -> message.append("\n  - ").append(finding.oneLine()));
+        message.append("\n  replay: ReplayGate ").append(capturePath.replace('\\', '/'));
+        return message.toString();
+    }
+
+    /**
+     * Value-free fingerprint of the verdict (status, reason, every finding's reason/event/pointer, number of trace
+     * chains). Used to prove that masking did not change the verdict and that replay reproduces the live verdict.
+     */
+    @JsonIgnore
+    public List<String> signature() {
+        List<String> signature = new java.util.ArrayList<>();
+        signature.add("status=" + status);
+        signature.add("reason=" + reason);
+        findings.forEach(finding -> signature.add(finding.reason() + " " + finding.eventRef() + " " + finding.pointer()));
+        signature.add("traceChains=" + traceChains.size());
+        return List.copyOf(signature);
+    }
+
     /** The line a failing test, the replay gate and the failure analyzer all key on. */
     @JsonIgnore
     public String summaryLine() {

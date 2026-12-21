@@ -6,8 +6,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -23,9 +26,13 @@ import java.util.Set;
  * <ul>
  *   <li>delivery is at-least-once: identical redelivery (same eventId, same content) is tolerated and deduplicated;</li>
  *   <li>ordering is guaranteed per key within a partition only: cross-key/cross-topic arrival order is not asserted;</li>
- *   <li>every HTTP 2xx write publishes exactly one event of the promised type for its key, equal to the response body;</li>
+ *   <li>every HTTP 2xx write publishes exactly one event of the promised type for its key, equal to the response body
+ *       and stamped inside the SERVER span that handled the write; every event for a chain key is claimed by
+ *       exactly one write (matching is one-to-one);</li>
  *   <li>account and transaction reference the chain's client/account and share the account currency;</li>
- *   <li>W3C trace context ties the HTTP request, the server span, the Kafka record and the consumer span together.</li>
+ *   <li>W3C trace context ties the HTTP request, the server span, the Kafka record and the consumer span together,
+ *       with one complete chain per 2xx write. The CONSUMER span is recorded by the test's own capture consumer:
+ *       it shows the header was readable at consume time, not that an independent service consumed it.</li>
  * </ul>
  * The evaluator is deterministic and reads nothing but the capture (no clock, no network, no fixture label).
  */
@@ -33,10 +40,13 @@ public class ChainContractEvaluator {
     public static final List<String> DECLARED_SEMANTICS = List.of(
             "delivery: at-least-once; identical redelivery (same eventId and content) is tolerated, idempotency key = eventId",
             "ordering: per key within one partition only; cross-key and cross-topic arrival order is not asserted",
-            "completeness: each HTTP 2xx write -> exactly one event of the promised type for that key; rejected writes publish nothing",
-            "agreement: event payload equals the HTTP response body; envelope id equals the record key",
+            "completeness: each HTTP 2xx write claims exactly one event of the promised type for its key (one-to-one); an event for a chain key that no write claims is UNEXPECTED_EVENT; rejected writes publish nothing",
+            "agreement: event payload equals the HTTP response body; envelope id equals the record key; event timestamp lies inside the handling SERVER span +/- 5 s (same clock as the producer)",
             "chain: account.clientId = client, transaction.clientId = client, transaction.accountId = account, transaction.currency = account.currency",
-            "trace: HTTP traceparent -> SERVER span -> PRODUCER span named by the Kafka traceparent header -> CONSUMER span; correlationId = trace id");
+            "trace: one complete chain per 2xx write: HTTP traceparent -> SERVER span (= traceresponse span) -> PRODUCER span named by the Kafka traceparent header -> CONSUMER span (recorded by the test's capture consumer), every span in the request's trace; correlationId = trace id; traceparent must be lowercase W3C level 1");
+
+    /** Allowed distance between an event timestamp and the SERVER span that handled the write. */
+    public static final long TIMESTAMP_TOLERANCE_NANOS = 5_000_000_000L;
 
     private final EventSchemaRegistry registry;
 
@@ -55,7 +65,7 @@ public class ChainContractEvaluator {
         Map<String, Entity> entityByTopic = new HashMap<>();
         topics.forEach((entity, topic) -> {
             String name = entity.toUpperCase(Locale.ROOT);
-            if (java.util.Arrays.stream(Entity.values()).anyMatch(known -> known.name().equals(name))) {
+            if (Arrays.stream(Entity.values()).anyMatch(known -> known.name().equals(name))) {
                 entityByTopic.put(topic, Entity.valueOf(name));
             } else {
                 notes.add("topic " + topic + " (" + entity + ") has no v1 contract; its records are not schema-checked");
@@ -67,12 +77,15 @@ public class ChainContractEvaluator {
                 .thenComparingLong(CapturedEvent::offset));
 
         checkSchemas(records, entityByTopic, findings, notes);
+        notePartitionSplits(records, notes);
         Dedup dedup = deduplicate(records, findings, notes);
-        Map<HttpOutcome, CapturedEvent> produced = checkHttpAgreement(capture, topics, dedup.unique(), findings);
+        List<JsonNode> spans = capture.spans() == null ? List.of() : capture.spans();
+        Map<HttpOutcome, CapturedEvent> produced = checkHttpAgreement(capture, topics, entityByTopic, dedup.unique(), spans,
+                findings, notes);
         checkChainLinks(capture, topics, dedup.unique(), findings);
         checkPerKeyOrdering(dedup.unique(), findings, notes);
         List<String> traceChains = new ArrayList<>();
-        Set<String> traceIds = checkTraceContext(capture, produced, findings, traceChains);
+        Set<String> traceIds = checkTraceContext(capture, produced, spans, findings, traceChains);
 
         findings.sort(Comparator.comparingInt(finding -> finding.reason().ordinal()));
         ContractReason reason = findings.stream().map(Finding::reason).min(Comparator.naturalOrder())
@@ -118,8 +131,17 @@ public class ChainContractEvaluator {
             CapturedEvent first = group.get(0);
             unique.add(first);
             for (CapturedEvent other : group.subList(1, group.size())) {
-                Difference difference = Objects.equals(first.key(), other.key()) && first.topic().equals(other.topic())
-                        ? firstDifference(first.value(), other.value(), "") : new Difference("/key", first.key(), other.key());
+                Difference difference;
+                if (!first.topic().equals(other.topic())) {
+                    difference = new Difference("record:topic", first.topic(), other.topic());
+                } else if (!Objects.equals(first.key(), other.key())) {
+                    difference = new Difference("record:key", first.key(), other.key());
+                } else if (first.partition() != other.partition()) {
+                    // Same key on another partition: per-key ordering can no longer hold, so it is not a plain redelivery.
+                    difference = new Difference("record:partition", String.valueOf(first.partition()), String.valueOf(other.partition()));
+                } else {
+                    difference = firstDifference(first.value(), other.value(), "");
+                }
                 if (difference == null) {
                     duplicates++;
                     notes.add("redelivery of eventId=" + other.text("eventId") + " at " + other.ref() + " (first seen at "
@@ -134,36 +156,35 @@ public class ChainContractEvaluator {
         return new Dedup(unique, duplicates);
     }
 
+    /**
+     * One-to-one matching: each 2xx write claims at most one unclaimed event of its promised type and key (preferring
+     * the event whose PRODUCER span is a child of the write's SERVER span, then the same trace, then offset order).
+     * Rejected writes look only at events no 2xx write claimed. Whatever is left on a chain topic for a chain key is
+     * UNEXPECTED_EVENT.
+     */
     private Map<HttpOutcome, CapturedEvent> checkHttpAgreement(ChainCapture capture, Map<String, String> topics,
-                                                               List<CapturedEvent> unique, List<Finding> findings) {
-        Map<HttpOutcome, CapturedEvent> produced = new LinkedHashMap<>();
-        for (HttpOutcome http : capture.http() == null ? List.<HttpOutcome>of() : capture.http()) {
+                                                               Map<String, Entity> entityByTopic, List<CapturedEvent> unique,
+                                                               List<JsonNode> spans, List<Finding> findings, List<String> notes) {
+        Map<HttpOutcome, CapturedEvent> produced = new IdentityHashMap<>();
+        Set<CapturedEvent> claimed = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<HttpOutcome> outcomes = capture.http() == null ? List.of() : capture.http();
+
+        for (HttpOutcome http : outcomes) {
+            if (!http.isSuccess()) {
+                continue;
+            }
             String topic = topics.get(http.entityType());
             String eventType = http.expectedEventType();
-            List<CapturedEvent> matches = unique.stream()
-                    .filter(event -> Objects.equals(event.topic(), topic) && Objects.equals(event.key(), http.entityId())
-                            && Objects.equals(event.text("eventType"), eventType))
-                    .toList();
-            String missingRef = topic + "#" + http.entityId() + ":" + eventType;
-            if (!http.isSuccess()) {
-                if (!matches.isEmpty()) {
-                    findings.add(new Finding(ContractReason.HTTP_EVENT_MISMATCH, matches.get(0).ref(),
-                            matches.get(0).text("eventId"), http.entityId(), null, "no event", eventType,
-                            "HTTP " + http.status() + " rejected " + http.method() + " " + http.path() + " but the event was published"));
-                }
+            List<CapturedEvent> candidates = candidates(unique, claimed, topic, http.entityId(), eventType);
+            if (candidates.isEmpty()) {
+                findings.add(new Finding(ContractReason.MISSING_EVENT, topic + "#" + http.entityId() + ":" + eventType, null,
+                        http.entityId(), null, eventType, "not consumed", "HTTP " + http.status() + " " + http.method() + " "
+                        + http.path() + " succeeded but no unclaimed " + eventType + " for key " + http.entityId()
+                        + " was consumed from " + topic));
                 continue;
             }
-            if (matches.isEmpty()) {
-                findings.add(new Finding(ContractReason.MISSING_EVENT, missingRef, null, http.entityId(), null, eventType,
-                        "not consumed", "HTTP " + http.status() + " " + http.method() + " " + http.path()
-                        + " succeeded but no " + eventType + " for key " + http.entityId() + " was consumed from " + topic));
-                continue;
-            }
-            String requestTraceId = TraceContext.parse(http.requestTraceparent()).map(TraceContext::traceId).orElse(null);
-            CapturedEvent event = matches.stream()
-                    .filter(candidate -> Objects.equals(requestTraceId,
-                            TraceContext.parse(candidate.header("traceparent")).map(TraceContext::traceId).orElse(null)))
-                    .findFirst().orElse(matches.get(0));
+            CapturedEvent event = pick(candidates, http, spans);
+            claimed.add(event);
             produced.put(http, event);
             if (!"DELETE".equalsIgnoreCase(http.method())) {
                 Difference difference = firstDifference(http.responseBody(), event.value().get("payload"), "/payload");
@@ -174,7 +195,68 @@ public class ChainContractEvaluator {
                 }
             }
         }
+
+        for (HttpOutcome http : outcomes) {
+            if (http.isSuccess()) {
+                continue;
+            }
+            List<CapturedEvent> published = candidates(unique, claimed, topics.get(http.entityType()), http.entityId(),
+                    http.expectedEventType());
+            if (!published.isEmpty()) {
+                CapturedEvent event = published.get(0);
+                claimed.add(event);
+                findings.add(new Finding(ContractReason.HTTP_EVENT_MISMATCH, event.ref(), event.text("eventId"), http.entityId(),
+                        null, "no event", http.expectedEventType(),
+                        "HTTP " + http.status() + " rejected " + http.method() + " " + http.path() + " but the event was published"));
+            }
+        }
+
+        Set<String> chainKeys = new LinkedHashSet<>();
+        outcomes.forEach(http -> chainKeys.add(http.entityId()));
+        if (capture.chain() != null) {
+            chainKeys.addAll(capture.chain().values());
+        }
+        for (CapturedEvent event : unique) {
+            if (claimed.contains(event) || !entityByTopic.containsKey(event.topic())) {
+                continue;
+            }
+            if (!chainKeys.contains(event.key())) {
+                notes.add("record " + event.ref() + " has key " + event.key() + ", which is not part of this chain; not claimed");
+                continue;
+            }
+            findings.add(new Finding(ContractReason.UNEXPECTED_EVENT, event.ref(), event.text("eventId"), event.key(),
+                    "/eventType", "no event without a matching HTTP 2xx write", String.valueOf(event.text("eventType")),
+                    "no HTTP 2xx write of this chain promised this event (each write claims exactly one event)"));
+        }
         return produced;
+    }
+
+    private static List<CapturedEvent> candidates(List<CapturedEvent> unique, Set<CapturedEvent> claimed, String topic,
+                                                  String key, String eventType) {
+        return unique.stream()
+                .filter(event -> !claimed.contains(event) && Objects.equals(event.topic(), topic)
+                        && Objects.equals(event.key(), key) && Objects.equals(event.text("eventType"), eventType))
+                .toList();
+    }
+
+    private static CapturedEvent pick(List<CapturedEvent> candidates, HttpOutcome http, List<JsonNode> spans) {
+        Optional<TraceContext> request = TraceContext.parse(http.requestTraceparent());
+        Optional<TraceContext> response = TraceContext.parse(http.responseTraceresponse());
+        if (request.isPresent() && response.isPresent()) {
+            String traceId = request.get().traceId();
+            for (CapturedEvent candidate : candidates) {
+                Optional<TraceContext> header = TraceContext.parse(candidate.header("traceparent"));
+                JsonNode producer = header.map(h -> spanById(spans, traceId, h.spanId())).orElse(null);
+                if (producer != null && response.get().spanId().equals(producer.path("parentSpanId").asText())) {
+                    return candidate;
+                }
+            }
+        }
+        String requestTraceId = request.map(TraceContext::traceId).orElse(null);
+        return candidates.stream()
+                .filter(candidate -> Objects.equals(requestTraceId,
+                        TraceContext.parse(candidate.header("traceparent")).map(TraceContext::traceId).orElse(null)))
+                .findFirst().orElse(candidates.get(0));
     }
 
     private void checkChainLinks(ChainCapture capture, Map<String, String> topics, List<CapturedEvent> unique,
@@ -236,11 +318,10 @@ public class ChainContractEvaluator {
         }
     }
 
-    private void checkPerKeyOrdering(List<CapturedEvent> unique, List<Finding> findings, List<String> notes) {
-        Map<String, List<CapturedEvent>> byKey = new LinkedHashMap<>();
-        Map<String, Set<Integer>> partitionsByTopicKey = new HashMap<>();
-        for (CapturedEvent event : unique) {
-            byKey.computeIfAbsent(event.topic() + "|" + event.partition() + "|" + event.key(), k -> new ArrayList<>()).add(event);
+    /** Computed on every record (before dedup), so a redelivery to another partition is visible too. */
+    private static void notePartitionSplits(List<CapturedEvent> records, List<String> notes) {
+        Map<String, Set<Integer>> partitionsByTopicKey = new LinkedHashMap<>();
+        for (CapturedEvent event : records) {
             partitionsByTopicKey.computeIfAbsent(event.topic() + "|" + event.key(), k -> new LinkedHashSet<>()).add(event.partition());
         }
         partitionsByTopicKey.forEach((topicKey, partitions) -> {
@@ -248,6 +329,13 @@ public class ChainContractEvaluator {
                 notes.add("key " + topicKey + " appears on partitions " + partitions + ": no ordering guarantee across them");
             }
         });
+    }
+
+    private void checkPerKeyOrdering(List<CapturedEvent> unique, List<Finding> findings, List<String> notes) {
+        Map<String, List<CapturedEvent>> byKey = new LinkedHashMap<>();
+        for (CapturedEvent event : unique) {
+            byKey.computeIfAbsent(event.topic() + "|" + event.partition() + "|" + event.key(), k -> new ArrayList<>()).add(event);
+        }
         for (List<CapturedEvent> sequence : byKey.values()) {
             sequence.sort(Comparator.comparingLong(CapturedEvent::offset));
             CapturedEvent previous = null;
@@ -279,17 +367,16 @@ public class ChainContractEvaluator {
         notes.add("ordering asserted per key within a partition only; cross-key and cross-topic arrival order was not asserted");
     }
 
-    private Set<String> checkTraceContext(ChainCapture capture, Map<HttpOutcome, CapturedEvent> produced,
+    private Set<String> checkTraceContext(ChainCapture capture, Map<HttpOutcome, CapturedEvent> produced, List<JsonNode> spans,
                                           List<Finding> findings, List<String> traceChains) {
         Set<String> traceIds = new LinkedHashSet<>();
-        List<JsonNode> spans = capture.spans();
-        boolean consumerSpansRecorded = spans.stream().anyMatch(span -> "CONSUMER".equals(span.path("kind").asText()));
         for (HttpOutcome http : capture.http() == null ? List.<HttpOutcome>of() : capture.http()) {
             String httpRef = "http:" + http.method() + " " + http.path();
             Optional<TraceContext> request = TraceContext.parse(http.requestTraceparent());
             if (request.isEmpty()) {
                 findings.add(new Finding(ContractReason.TRACE_CONTEXT_BROKEN, httpRef, null, http.entityId(), "header:traceparent",
-                        "valid W3C traceparent", String.valueOf(http.requestTraceparent()), "HTTP request carried no valid traceparent"));
+                        "valid lowercase W3C traceparent", String.valueOf(http.requestTraceparent()),
+                        "HTTP request carried no valid traceparent"));
                 continue;
             }
             String traceId = request.get().traceId();
@@ -298,6 +385,7 @@ public class ChainContractEvaluator {
             if (response.isEmpty() || !traceId.equals(response.get().traceId())) {
                 findings.add(new Finding(ContractReason.TRACE_CONTEXT_BROKEN, httpRef, null, http.entityId(), "header:traceresponse",
                         traceId, response.map(TraceContext::traceId).orElse("missing"), "server did not continue the caller's trace"));
+                continue;
             }
             CapturedEvent event = produced.get(http);
             if (event == null) {
@@ -316,45 +404,83 @@ public class ChainContractEvaluator {
                         "/correlationId", traceId, correlationId == null ? "missing" : correlationId,
                         "envelope correlationId must equal the W3C trace id for header-unaware consumers"));
             }
-            if (spans.isEmpty()) {
-                continue;
-            }
-            JsonNode producer = spanById(spans, header.get().spanId());
-            JsonNode server = producer == null ? null : spanById(spans, producer.path("parentSpanId").asText(null));
+
+            // One complete chain per 2xx write, live and replay alike: a capture without spans cannot prove it.
+            JsonNode producer = spanById(spans, traceId, header.get().spanId());
+            JsonNode server = producer == null ? null : spanById(spans, traceId, producer.path("parentSpanId").asText(null));
             JsonNode consumer = producer == null ? null : spans.stream()
-                    .filter(span -> "CONSUMER".equals(span.path("kind").asText())
+                    .filter(span -> "CONSUMER".equals(span.path("kind").asText()) && traceId.equals(span.path("traceId").asText())
                             && producer.path("spanId").asText().equals(span.path("parentSpanId").asText()))
                     .findFirst().orElse(null);
             String problem = null;
-            if (producer == null || !"PRODUCER".equals(producer.path("kind").asText())) {
-                problem = "no PRODUCER span " + header.get().spanId() + " named by the record's traceparent";
+            if (spans.isEmpty()) {
+                problem = "no spans recorded, so HTTP -> SERVER -> PRODUCER -> CONSUMER cannot be verified";
+            } else if (producer == null || !"PRODUCER".equals(producer.path("kind").asText())) {
+                problem = "no PRODUCER span " + header.get().spanId() + " in trace " + traceId + " named by the record's traceparent";
             } else if (!event.topic().equals(producer.path("attributes").path("messaging.destination.name").asText())
                     || !Objects.equals(event.text("eventId"), producer.path("attributes").path("messaging.message.id").asText(null))) {
                 problem = "PRODUCER span attributes name another destination or message id";
             } else if (server == null || !"SERVER".equals(server.path("kind").asText())
                     || !request.get().spanId().equals(server.path("parentSpanId").asText())) {
-                problem = "PRODUCER span is not a child of the SERVER span that handled this HTTP request";
-            } else if (consumerSpansRecorded && consumer == null) {
-                problem = "no CONSUMER span continues the PRODUCER span";
+                problem = "PRODUCER span is not a child of a SERVER span (in this trace) whose parent is the HTTP request span";
+            } else if (!response.get().spanId().equals(server.path("spanId").asText())) {
+                problem = "traceresponse names span " + response.get().spanId() + " but the SERVER span that produced the event is "
+                        + server.path("spanId").asText();
+            } else if (consumer == null) {
+                problem = "no CONSUMER span in this trace continues the PRODUCER span";
             }
             if (problem != null) {
                 findings.add(new Finding(ContractReason.TRACE_CONTEXT_BROKEN, event.ref(), event.text("eventId"), event.key(),
                         "spans", "HTTP -> SERVER -> PRODUCER -> CONSUMER", "broken", problem));
                 continue;
             }
+            checkTimestampWindow(event, server, http, findings);
             traceChains.add(traceId + ": HTTP " + http.method() + " " + http.path() + " span=" + request.get().spanId()
                     + " -> SERVER span=" + server.path("spanId").asText()
                     + " -> PRODUCER span=" + producer.path("spanId").asText() + " (" + event.ref() + " eventId=" + event.text("eventId") + ")"
-                    + (consumer == null ? "" : " -> CONSUMER span=" + consumer.path("spanId").asText()) + " -> report");
+                    + " -> CONSUMER span=" + consumer.path("spanId").asText() + " (test capture consumer) -> report");
         }
         return traceIds;
     }
 
-    private static JsonNode spanById(List<JsonNode> spans, String spanId) {
-        if (spanId == null) {
+    /** The producer stamps the event while the SERVER span is open, on the same clock; allow 5 s either side. */
+    private static void checkTimestampWindow(CapturedEvent event, JsonNode server, HttpOutcome http, List<Finding> findings) {
+        Instant timestamp = parseInstant(event.text("timestamp"));
+        Long start = parseNanos(server.path("startTimeUnixNano").asText(null));
+        Long end = parseNanos(server.path("endTimeUnixNano").asText(null));
+        if (timestamp == null || start == null || end == null) {
+            return;
+        }
+        long eventNanos = timestamp.getEpochSecond() * 1_000_000_000L + timestamp.getNano();
+        if (eventNanos < start - TIMESTAMP_TOLERANCE_NANOS || eventNanos > end + TIMESTAMP_TOLERANCE_NANOS) {
+            findings.add(new Finding(ContractReason.HTTP_EVENT_MISMATCH, event.ref(), event.text("eventId"), event.key(), "/timestamp",
+                    "within SERVER span " + server.path("spanId").asText() + " [" + toInstant(start) + ", " + toInstant(end) + "] +/- 5 s",
+                    timestamp.toString(), "event timestamp is outside the SERVER span that handled " + http.method() + " " + http.path()));
+        }
+    }
+
+    private static Long parseNanos(String value) {
+        if (value == null) {
             return null;
         }
-        return spans.stream().filter(span -> spanId.equals(span.path("spanId").asText())).findFirst().orElse(null);
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Instant toInstant(long nanos) {
+        return Instant.ofEpochSecond(nanos / 1_000_000_000L, nanos % 1_000_000_000L);
+    }
+
+    /** Span lookup within one trace: a span id alone is not enough. */
+    private static JsonNode spanById(List<JsonNode> spans, String traceId, String spanId) {
+        if (spanId == null || traceId == null) {
+            return null;
+        }
+        return spans.stream().filter(span -> spanId.equals(span.path("spanId").asText()) && traceId.equals(span.path("traceId").asText()))
+                .findFirst().orElse(null);
     }
 
     private static Instant parseInstant(String value) {

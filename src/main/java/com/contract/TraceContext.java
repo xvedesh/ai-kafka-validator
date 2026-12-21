@@ -2,7 +2,6 @@ package com.contract;
 
 import java.security.SecureRandom;
 import java.util.HexFormat;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,7 +19,9 @@ public record TraceContext(String traceId, String spanId, String traceFlags) {
         if (traceparent == null) {
             return Optional.empty();
         }
-        Matcher matcher = TRACEPARENT.matcher(traceparent.trim().toLowerCase(Locale.ROOT));
+        // W3C Trace Context level 1: version 00, lowercase hex only, no surrounding whitespace. Uppercase or padded
+        // values are invalid and must be ignored (the receiver then starts a new trace), so they are rejected here.
+        Matcher matcher = TRACEPARENT.matcher(traceparent);
         if (!matcher.matches() || ZERO_TRACE_ID.equals(matcher.group(1)) || ZERO_SPAN_ID.equals(matcher.group(2))) {
             return Optional.empty();
         }

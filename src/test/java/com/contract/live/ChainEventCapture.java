@@ -32,6 +32,11 @@ import java.util.function.Predicate;
  * Captures every record for a chain's keys on several topics. Positions are pinned at the end offsets before the
  * chain's first HTTP call, so only records published by this chain (and not stale or parallel ones) are kept.
  * Each kept record gets a CONSUMER span continuing the PRODUCER span named by its {@code traceparent} header.
+ * <p>
+ * The CONSUMER span is test-side evidence: this capture is the consumer, and it derives the span from the header it
+ * has just read, so the span shows that the header was present and parseable at consume time. It is not evidence
+ * that an independent consuming service continued the trace, and it cannot fail on its own in a live run; the
+ * producer-side checks (header, correlationId, PRODUCER and SERVER spans from the API) are the ones that can.
  */
 public class ChainEventCapture implements AutoCloseable {
     private static final ObjectMapper MAPPER = new ObjectMapper();

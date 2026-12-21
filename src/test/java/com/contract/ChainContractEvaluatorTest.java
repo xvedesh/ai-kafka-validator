@@ -94,7 +94,12 @@ public class ChainContractEvaluatorTest {
         events.set(patched, new CapturedEvent(original.topic(), original.partition(), created.offset() + 2, original.key(),
                 original.headers(), original.value()));
         events.add(deleted);
-        ContractVerdict verdict = evaluator.evaluate(withEvents(capture, events));
+        // A DELETE was answered, so the DELETED event is claimed (not UNEXPECTED_EVENT); its position is the defect.
+        List<HttpOutcome> http = new ArrayList<>(capture.http());
+        HttpOutcome patch = http.get(3);
+        http.add(new HttpOutcome("delete transaction", "DELETE", patch.path(), "TRANSACTION", patch.entityId(), 200,
+                patch.requestTraceparent(), patch.responseTraceresponse(), null));
+        ContractVerdict verdict = evaluator.evaluate(new ChainCapture(capture.topics(), capture.chain(), http, events, capture.spans()));
         Assert.assertEquals(verdict.reason(), ContractReason.OUT_OF_ORDER_PER_KEY, verdict.summaryLine());
         Assert.assertTrue(verdict.primaryFinding().expected().startsWith("no event after TRANSACTION_DELETED"));
     }
@@ -170,20 +175,122 @@ public class ChainContractEvaluatorTest {
     }
 
     @Test
-    public void maskingKeepsTypesSoTheVerdictIsUnchanged() throws IOException {
+    public void maskingKeepsTypesAndEqualitySoTheVerdictIsUnchanged() throws IOException {
         ChainCapture capture = clean();
         ChainCapture masked = PersonalDataMask.mask(capture);
-        Assert.assertEquals(evaluator.evaluate(masked).reason(), evaluator.evaluate(capture).reason());
+        Assert.assertEquals(evaluator.evaluate(masked).signature(), evaluator.evaluate(capture).signature());
         Map<String, Object> unmasked = new LinkedHashMap<>();
         unmasked.put("id", 7);
         unmasked.put("firstName", "Synthetic");
+        unmasked.put("lastName", "Synthetic");
         unmasked.put("email", "synthetic@example.test");
         unmasked.put("address", Map.of("street", "1 Test Way"));
-        JsonNode result = PersonalDataMask.maskClient(MAPPER.valueToTree(unmasked));
+        byte[] salt = "fixed-test-salt".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        JsonNode result = PersonalDataMask.maskClient(MAPPER.valueToTree(unmasked), salt);
         Assert.assertEquals(result.get("id").asInt(), 7);
-        Assert.assertEquals(result.get("firstName").asText(), PersonalDataMask.MASK);
-        Assert.assertEquals(result.get("email").asText(), PersonalDataMask.MASK);
-        Assert.assertEquals(result.get("address").get("street").asText(), PersonalDataMask.MASK);
+        Assert.assertTrue(result.get("email").asText().startsWith(PersonalDataMask.PREFIX), result.toString());
+        Assert.assertFalse(result.toString().contains("synthetic@example.test"));
+        Assert.assertFalse(result.toString().contains("1 Test Way"));
+        Assert.assertEquals(result.get("firstName").asText(), result.get("lastName").asText(), "equal values, equal masks");
+        Assert.assertNotEquals(result.get("firstName").asText(), result.get("email").asText(), "different values, different masks");
+        JsonNode otherSalt = PersonalDataMask.maskClient(MAPPER.valueToTree(unmasked), "another-salt".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Assert.assertNotEquals(otherSalt.get("email").asText(), result.get("email").asText(), "the salt is per capture");
+    }
+
+    @Test
+    public void maskingDoesNotHideADuplicateConflictInAPersonalField() throws IOException {
+        ChainCapture capture = clean();
+        List<CapturedEvent> events = new ArrayList<>(capture.events());
+        CapturedEvent client = events.get(indexOf(capture, "CLIENT_CREATED"));
+        CapturedEvent conflicting = new CapturedEvent(client.topic(), client.partition(), client.offset() + 1000, client.key(),
+                client.headers(), edit(client, value -> ((ObjectNode) value.get("payload")).put("email", "other@example.test")).value());
+        events.add(conflicting);
+        ChainCapture edited = withEvents(capture, events);
+        Assert.assertEquals(evaluator.evaluate(edited).reason(), ContractReason.DUPLICATE_CONFLICT);
+        ContractVerdict masked = evaluator.evaluate(PersonalDataMask.mask(edited));
+        Assert.assertEquals(masked.reason(), ContractReason.DUPLICATE_CONFLICT, masked.summaryLine());
+        Assert.assertEquals(masked.primaryFinding().pointer(), "/payload/email");
+    }
+
+    @Test
+    public void maskingDoesNotHideAnHttpMismatchInAPersonalField() throws IOException {
+        ChainCapture capture = clean();
+        List<CapturedEvent> events = new ArrayList<>(capture.events());
+        int index = indexOf(capture, "CLIENT_CREATED");
+        events.set(index, edit(events.get(index), value -> ((ObjectNode) value.get("payload")).put("lastName", "Different")));
+        ChainCapture edited = withEvents(capture, events);
+        Assert.assertEquals(evaluator.evaluate(edited).reason(), ContractReason.HTTP_EVENT_MISMATCH);
+        ContractVerdict masked = evaluator.evaluate(PersonalDataMask.mask(edited));
+        Assert.assertEquals(masked.reason(), ContractReason.HTTP_EVENT_MISMATCH, masked.summaryLine());
+        Assert.assertEquals(masked.primaryFinding().pointer(), "/payload/lastName");
+    }
+
+    @Test
+    public void uppercaseTraceparentOnTheRequestBreaksTheTrace() throws IOException {
+        ChainCapture capture = clean();
+        List<HttpOutcome> http = new ArrayList<>(capture.http());
+        HttpOutcome first = http.get(0);
+        http.set(0, new HttpOutcome(first.step(), first.method(), first.path(), first.entityType(), first.entityId(), first.status(),
+                first.requestTraceparent().toUpperCase(java.util.Locale.ROOT),
+                first.responseTraceresponse(), first.responseBody()));
+        ContractVerdict verdict = evaluator.evaluate(new ChainCapture(capture.topics(), capture.chain(), http, capture.events(), capture.spans()));
+        Assert.assertEquals(verdict.reason(), ContractReason.TRACE_CONTEXT_BROKEN, verdict.summaryLine());
+        Assert.assertEquals(verdict.primaryFinding().pointer(), "header:traceparent");
+    }
+
+    @Test
+    public void spansFromAnotherTraceDoNotCompleteTheChain() throws IOException {
+        ChainCapture capture = clean();
+        List<JsonNode> spans = new ArrayList<>();
+        for (JsonNode span : capture.spans()) {
+            spans.add("PRODUCER".equals(span.path("kind").asText())
+                    ? ((ObjectNode) span.deepCopy()).put("traceId", "0123456789abcdef0123456789abcdef") : span);
+        }
+        ContractVerdict verdict = evaluator.evaluate(new ChainCapture(capture.topics(), capture.chain(), capture.http(),
+                capture.events(), spans));
+        Assert.assertEquals(verdict.reason(), ContractReason.TRACE_CONTEXT_BROKEN, verdict.summaryLine());
+        Assert.assertTrue(verdict.primaryFinding().message().contains("no PRODUCER span"), verdict.primaryFinding().message());
+    }
+
+    @Test
+    public void traceresponseMustNameTheServerSpanThatProducedTheEvent() throws IOException {
+        ChainCapture capture = clean();
+        List<HttpOutcome> http = new ArrayList<>(capture.http());
+        HttpOutcome first = http.get(0);
+        String[] parts = first.responseTraceresponse().split("-");
+        http.set(0, new HttpOutcome(first.step(), first.method(), first.path(), first.entityType(), first.entityId(), first.status(),
+                first.requestTraceparent(), parts[0] + "-" + parts[1] + "-1234567890abcdef-" + parts[3], first.responseBody()));
+        ContractVerdict verdict = evaluator.evaluate(new ChainCapture(capture.topics(), capture.chain(), http, capture.events(), capture.spans()));
+        Assert.assertEquals(verdict.reason(), ContractReason.TRACE_CONTEXT_BROKEN, verdict.summaryLine());
+        Assert.assertTrue(verdict.primaryFinding().message().startsWith("traceresponse names span 1234567890abcdef"),
+                verdict.primaryFinding().message());
+    }
+
+    @Test
+    public void identicalRedeliveryToAnotherPartitionIsAConflict() throws IOException {
+        ChainCapture capture = clean();
+        List<CapturedEvent> events = new ArrayList<>(capture.events());
+        CapturedEvent created = events.get(indexOf(capture, "TRANSACTION_CREATED"));
+        events.add(new CapturedEvent(created.topic(), created.partition() + 1, 0, created.key(), created.headers(), created.value()));
+        ContractVerdict verdict = evaluator.evaluate(withEvents(capture, events));
+        Assert.assertEquals(verdict.reason(), ContractReason.DUPLICATE_CONFLICT, verdict.summaryLine());
+        Assert.assertEquals(verdict.primaryFinding().pointer(), "record:partition");
+        Assert.assertTrue(verdict.notes().stream().anyMatch(note -> note.contains("appears on partitions")), verdict.notes().toString());
+    }
+
+    @Test
+    public void unclaimedEventForAChainKeyIsUnexpectedEvenWithANewEventId() throws IOException {
+        ChainCapture capture = clean();
+        List<CapturedEvent> events = new ArrayList<>(capture.events());
+        CapturedEvent account = events.get(indexOf(capture, "ACCOUNT_CREATED"));
+        events.add(new CapturedEvent(account.topic(), account.partition(), account.offset() + 1, account.key(), account.headers(),
+                edit(account, value -> {
+                    value.put("eventType", "ACCOUNT_PATCHED");
+                    value.put("eventId", "00000000-0000-4000-8000-000000000002");
+                }).value()));
+        ContractVerdict verdict = evaluator.evaluate(withEvents(capture, events));
+        Assert.assertEquals(verdict.reason(), ContractReason.UNEXPECTED_EVENT, verdict.summaryLine());
+        Assert.assertEquals(verdict.primaryFinding().actual(), "ACCOUNT_PATCHED");
     }
 
     @Test

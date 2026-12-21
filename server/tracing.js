@@ -29,7 +29,8 @@ function parseTraceparent(header) {
   if (typeof header !== 'string') {
     return null;
   }
-  const match = TRACEPARENT_PATTERN.exec(header.trim().toLowerCase());
+  // W3C Trace Context level 1: lowercase hex only and no padding; anything else is ignored (new root trace).
+  const match = TRACEPARENT_PATTERN.exec(header);
   if (!match || match[1] === ZERO_TRACE_ID || match[2] === ZERO_SPAN_ID) {
     return null;
   }

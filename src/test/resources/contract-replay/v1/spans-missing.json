@@ -1,0 +1,238 @@
+{
+  "fixtureVersion": "1",
+  "scenario": "spans-missing",
+  "description": "The capture has every record and header but no spans.",
+  "domainSemantics": {
+    "delivery": "at-least-once; identical redelivery (same eventId, same content) is tolerated; idempotency key = eventId",
+    "ordering": "guaranteed per key within one partition only; cross-key and cross-topic order is not asserted",
+    "completeness": "every HTTP 2xx write claims exactly one event of the promised type for its key (one-to-one); an event for a chain key that no write claims is unexpected",
+    "agreement": "event payload equals the HTTP response; event timestamp inside the handling SERVER span +/- 5 s",
+    "chain": "account.clientId = client; transaction.clientId = client; transaction.accountId = account; transaction.currency = account.currency",
+    "trace": "one complete chain per 2xx write: HTTP request -> SERVER span (= traceresponse) -> PRODUCER span (Kafka header) -> CONSUMER span (recorded by the test's capture consumer), all in the request's trace",
+    "scenario": "replay and live share one rule: a 2xx write passes only with one complete HTTP -> SERVER -> PRODUCER -> CONSUMER chain"
+  },
+  "provenance": {
+    "source": "derived from the clean live capture (clean-chain.json)",
+    "derivation": "removed every span",
+    "cleanCaptureTraceId": "9396a659fb83f1e487329fe1192c814e"
+  },
+  "expected": {
+    "status": "FAIL",
+    "reason": "TRACE_CONTEXT_BROKEN",
+    "evidence": [
+      "client-events/0@0"
+    ],
+    "pointer": "spans"
+  },
+  "capture": {
+    "topics": {
+      "ACCOUNT": "account-events",
+      "CLIENT": "client-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "transactionId": "T2395829802",
+      "accountId": "A1370719",
+      "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c"
+    },
+    "http": [
+      {
+        "step": "create client",
+        "method": "POST",
+        "path": "/clients",
+        "entityType": "CLIENT",
+        "entityId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+        "status": 201,
+        "requestTraceparent": "00-9396a659fb83f1e487329fe1192c814e-38ce8dd5e2deedb1-01",
+        "responseTraceresponse": "00-9396a659fb83f1e487329fe1192c814e-c88a93e143ef31a9-01",
+        "responseBody": {
+          "id": "129349f6-f891-4c9c-afc2-e20c2268390c",
+          "firstName": "masked:968086f0d0ce7d876de135dd",
+          "lastName": "masked:d4e3d7d8b9a1ede167b51505",
+          "email": "masked:da3b1f345cf8a2488ff2f024",
+          "phone": "masked:68048b185837a651bbc687e6",
+          "address": {
+            "street": "masked:f7caa70074f534804f88c6b3",
+            "city": "masked:f150cebdf505d49d36b9934f",
+            "state": "masked:318c3a49850271a0f3e77a8b",
+            "zipCode": "masked:669f29286541f0cf4a5804fc"
+          }
+        },
+        "success": true
+      },
+      {
+        "step": "create account",
+        "method": "POST",
+        "path": "/accounts",
+        "entityType": "ACCOUNT",
+        "entityId": "A1370719",
+        "status": 201,
+        "requestTraceparent": "00-9396a659fb83f1e487329fe1192c814e-7eeb969047962c0d-01",
+        "responseTraceresponse": "00-9396a659fb83f1e487329fe1192c814e-03495f8fa27ec905-01",
+        "responseBody": {
+          "id": "A1370719",
+          "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+          "type": "Savings",
+          "balance": 34853,
+          "currency": "USD",
+          "creationDate": "2026-12-21"
+        },
+        "success": true
+      },
+      {
+        "step": "create transaction",
+        "method": "POST",
+        "path": "/transactions",
+        "entityType": "TRANSACTION",
+        "entityId": "T2395829802",
+        "status": 201,
+        "requestTraceparent": "00-9396a659fb83f1e487329fe1192c814e-61ad64537dc0f4fd-01",
+        "responseTraceresponse": "00-9396a659fb83f1e487329fe1192c814e-6e370f8ab0dee74d-01",
+        "responseBody": {
+          "id": "T2395829802",
+          "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+          "accountId": "A1370719",
+          "date": "2026-12-21",
+          "type": "Deposit",
+          "amount": 30737,
+          "currency": "USD"
+        },
+        "success": true
+      },
+      {
+        "step": "patch transaction amount",
+        "method": "PATCH",
+        "path": "/transactions/T2395829802",
+        "entityType": "TRANSACTION",
+        "entityId": "T2395829802",
+        "status": 200,
+        "requestTraceparent": "00-9396a659fb83f1e487329fe1192c814e-d5acc00c9badd2a3-01",
+        "responseTraceresponse": "00-9396a659fb83f1e487329fe1192c814e-6e6625782b121e63-01",
+        "responseBody": {
+          "id": "T2395829802",
+          "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+          "accountId": "A1370719",
+          "date": "2026-12-21",
+          "type": "Deposit",
+          "amount": 92725,
+          "currency": "USD"
+        },
+        "success": true
+      }
+    ],
+    "events": [
+      {
+        "topic": "client-events",
+        "partition": 0,
+        "offset": 0,
+        "key": "129349f6-f891-4c9c-afc2-e20c2268390c",
+        "headers": {
+          "traceparent": "00-9396a659fb83f1e487329fe1192c814e-adaec79a5b9cf656-01"
+        },
+        "value": {
+          "eventType": "CLIENT_CREATED",
+          "entityType": "CLIENT",
+          "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+          "timestamp": "2026-12-21T15:31:10.622Z",
+          "payload": {
+            "id": "129349f6-f891-4c9c-afc2-e20c2268390c",
+            "firstName": "masked:968086f0d0ce7d876de135dd",
+            "lastName": "masked:d4e3d7d8b9a1ede167b51505",
+            "email": "masked:da3b1f345cf8a2488ff2f024",
+            "phone": "masked:68048b185837a651bbc687e6",
+            "address": {
+              "street": "masked:f7caa70074f534804f88c6b3",
+              "city": "masked:f150cebdf505d49d36b9934f",
+              "state": "masked:318c3a49850271a0f3e77a8b",
+              "zipCode": "masked:669f29286541f0cf4a5804fc"
+            }
+          },
+          "eventId": "bc138a82-7f20-4962-80a2-67663ea7eae4",
+          "schemaVersion": "1.1",
+          "correlationId": "9396a659fb83f1e487329fe1192c814e"
+        }
+      },
+      {
+        "topic": "account-events",
+        "partition": 0,
+        "offset": 0,
+        "key": "A1370719",
+        "headers": {
+          "traceparent": "00-9396a659fb83f1e487329fe1192c814e-5e9173169a7c4e53-01"
+        },
+        "value": {
+          "eventType": "ACCOUNT_CREATED",
+          "entityType": "ACCOUNT",
+          "entityId": "A1370719",
+          "timestamp": "2026-12-21T15:31:10.699Z",
+          "payload": {
+            "id": "A1370719",
+            "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+            "type": "Savings",
+            "balance": 34853,
+            "currency": "USD",
+            "creationDate": "2026-12-21"
+          },
+          "eventId": "8db48585-cf0d-4020-b77a-51872b2f97a2",
+          "schemaVersion": "1.1",
+          "correlationId": "9396a659fb83f1e487329fe1192c814e"
+        }
+      },
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 0,
+        "key": "T2395829802",
+        "headers": {
+          "traceparent": "00-9396a659fb83f1e487329fe1192c814e-4e22474652352d1a-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_CREATED",
+          "entityType": "TRANSACTION",
+          "entityId": "T2395829802",
+          "timestamp": "2026-12-21T15:31:10.719Z",
+          "payload": {
+            "id": "T2395829802",
+            "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+            "accountId": "A1370719",
+            "date": "2026-12-21",
+            "type": "Deposit",
+            "amount": 30737,
+            "currency": "USD"
+          },
+          "eventId": "48f37d95-5ddc-43bd-bb03-3b966d4fede2",
+          "schemaVersion": "1.1",
+          "correlationId": "9396a659fb83f1e487329fe1192c814e"
+        }
+      },
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 1,
+        "key": "T2395829802",
+        "headers": {
+          "traceparent": "00-9396a659fb83f1e487329fe1192c814e-8b1d6cfebb2144c5-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_PATCHED",
+          "entityType": "TRANSACTION",
+          "entityId": "T2395829802",
+          "timestamp": "2026-12-21T15:31:10.745Z",
+          "payload": {
+            "id": "T2395829802",
+            "clientId": "129349f6-f891-4c9c-afc2-e20c2268390c",
+            "accountId": "A1370719",
+            "date": "2026-12-21",
+            "type": "Deposit",
+            "amount": 92725,
+            "currency": "USD"
+          },
+          "eventId": "40095079-90ee-47e7-9a98-277b3279af01",
+          "schemaVersion": "1.1",
+          "correlationId": "9396a659fb83f1e487329fe1192c814e"
+        }
+      }
+    ],
+    "spans": []
+  }
+}

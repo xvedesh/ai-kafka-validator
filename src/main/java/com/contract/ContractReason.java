@@ -10,10 +10,12 @@ public enum ContractReason {
 
     SCHEMA_VIOLATION(false, "An event does not match its versioned JSON Schema."),
     MISSING_EVENT(false, "An HTTP 2xx write has no matching event for its key and event type."),
+    UNEXPECTED_EVENT(false, "An event for a chain key was published that no HTTP 2xx write of the chain promised."),
     DUPLICATE_CONFLICT(false, "Two records share an eventId but carry different content (not a redelivery)."),
     OUT_OF_ORDER_PER_KEY(false, "Events for one key are not in lifecycle/timestamp order within their partition."),
     CHAIN_LINK_BROKEN(false, "client -> account -> transaction references or currency do not line up."),
-    HTTP_EVENT_MISMATCH(false, "The event payload disagrees with the HTTP response, or a rejected request published."),
+    HTTP_EVENT_MISMATCH(false, "The event disagrees with the HTTP write that produced it (payload, or a timestamp outside the"
+            + " handling SERVER span), or a rejected request published."),
     TRACE_CONTEXT_BROKEN(false, "W3C trace context does not tie HTTP request, server span, Kafka record and consumer together.");
 
     private final boolean passing;

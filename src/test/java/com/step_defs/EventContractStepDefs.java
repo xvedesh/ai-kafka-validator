@@ -135,15 +135,22 @@ public class EventContractStepDefs {
         assertSpansCarryNoPersonalData(spans);
 
         ChainCapture live = new ChainCapture(Map.copyOf(topics), Map.copyOf(chain), List.copyOf(http), events, spans);
-        // Evaluate exactly what is stored, so `ReplayGate <live capture>` reproduces this verdict offline.
+        ChainContractEvaluator evaluator = new ChainContractEvaluator();
+        // The unmasked capture is authoritative. The stored copy is masked with a per-capture salted hash that keeps
+        // equality, and it must evaluate to the same verdict, so `ReplayGate <live capture>` reproduces it offline.
+        ContractVerdict verdict = evaluator.evaluate(live);
         ChainCapture stored = PersonalDataMask.mask(live);
-        ContractVerdict verdict = new ChainContractEvaluator().evaluate(stored);
+        ContractVerdict storedVerdict = evaluator.evaluate(stored);
+        if (!storedVerdict.signature().equals(verdict.signature())) {
+            throw new AssertionError("PERSONAL DATA MASK CHANGED THE VERDICT: unmasked " + verdict.signature()
+                    + " vs stored " + storedVerdict.signature());
+        }
 
         String name = "chain-" + root.traceId();
         Path capturePath = LIVE_DIR.resolve(name + ".json");
         try {
             new ReplayFixture("1", "live-chain", "Live capture of the client -> account -> transaction chain",
-                    null, provenance(), null, stored).write(capturePath);
+                    null, provenance(verdict), null, stored).write(capturePath);
             ContractReport.write(LIVE_DIR, name, capturePath.toString(), verdict);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -154,13 +161,8 @@ public class EventContractStepDefs {
         TestLogger.log(verdict.summaryLine());
 
         if (!verdict.passed()) {
-            StringBuilder message = new StringBuilder(verdict.summaryLine());
-            verdict.findings().stream().limit(6).forEach(finding -> message.append(System.lineSeparator()).append("  - ").append(finding.oneLine()));
-            message.append(System.lineSeparator()).append("  replay: ReplayGate ").append(capturePath.toString().replace('\\', '/'));
-            throw new AssertionError(message.toString());
+            throw new AssertionError(verdict.failureMessage(capturePath.toString()));
         }
-        Assert.assertEquals(verdict.traceChains().size(), expected.size(),
-                "every HTTP write should be tied to its event by one complete trace chain");
     }
 
     @After(value = "@EventContract", order = 20000)
@@ -241,7 +243,7 @@ public class EventContractStepDefs {
         }
     }
 
-    private JsonNode provenance() {
+    private JsonNode provenance(ContractVerdict liveVerdict) {
         ObjectNode provenance = MAPPER.createObjectNode();
         provenance.put("source", "live local broker run");
         provenance.put("capturedAt", Instant.now().toString());
@@ -249,7 +251,9 @@ public class EventContractStepDefs {
         provenance.put("bootstrapServers", KafkaConfig.getBootstrapServers());
         provenance.put("traceId", root.traceId());
         provenance.set("startOffsets", MAPPER.valueToTree(capture.startOffsets()));
-        provenance.put("personalFields", "masked with " + PersonalDataMask.MASK + " before evaluation and storage");
+        provenance.put("personalFields", "masked for storage with a " + PersonalDataMask.METHOD
+                + "; the live verdict was computed on the unmasked capture and equals the masked one");
+        provenance.set("liveVerdictSignature", MAPPER.valueToTree(liveVerdict.signature()));
         Response health = given().when().get(BaseTest.baseURI + "/health");
         if (health.statusCode() == 200) {
             JsonNode node;

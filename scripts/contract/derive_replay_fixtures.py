@@ -16,16 +16,20 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 COMMON_SEMANTICS = {
     "delivery": "at-least-once; identical redelivery (same eventId, same content) is tolerated; idempotency key = eventId",
     "ordering": "guaranteed per key within one partition only; cross-key and cross-topic order is not asserted",
-    "completeness": "every HTTP 2xx write publishes exactly one event of the promised type for its key",
+    "completeness": "every HTTP 2xx write claims exactly one event of the promised type for its key (one-to-one); "
+                    "an event for a chain key that no write claims is unexpected",
+    "agreement": "event payload equals the HTTP response; event timestamp inside the handling SERVER span +/- 5 s",
     "chain": "account.clientId = client; transaction.clientId = client; transaction.accountId = account; "
              "transaction.currency = account.currency",
-    "trace": "W3C traceparent: HTTP request -> SERVER span -> PRODUCER span (Kafka header) -> CONSUMER span",
+    "trace": "one complete chain per 2xx write: HTTP request -> SERVER span (= traceresponse) -> PRODUCER span "
+             "(Kafka header) -> CONSUMER span (recorded by the test's capture consumer), all in the request's trace",
 }
 
 
@@ -47,7 +51,7 @@ def ref(event: dict) -> str:
 def keep_provenance(provenance: dict) -> dict:
     """Live provenance without anything machine-specific (no paths, no host names beyond localhost)."""
     allowed = ("source", "capturedAt", "baseURI", "bootstrapServers", "traceId", "startOffsets", "personalFields",
-               "serverEventSchemaVersion", "serverSeededFault")
+               "serverEventSchemaVersion", "serverSeededFault", "liveVerdictSignature")
     return {key: provenance[key] for key in allowed if key in provenance}
 
 
@@ -66,6 +70,11 @@ def fixture(scenario: str, description: str, semantics: str, provenance: dict, e
         "expected": expected,
         "capture": capture,
     }
+
+
+def derived_uuid(seed: str) -> str:
+    """Deterministic id for derived records (name-based UUID), so regenerating gives identical fixtures."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "ai-kafka-validator:contract-replay:" + seed))
 
 
 def consumer_span_for(capture: dict, event: dict) -> dict | None:
@@ -207,6 +216,77 @@ def main() -> int:
         provenance,
         {"status": "FAIL", "reason": "CHAIN_LINK_BROKEN", "evidence": [ref(tx_event)], "pointer": "/payload/currency"},
         capture, derivation="set currency=EUR on both transaction HTTP responses and both transaction events")
+
+    capture = copy.deepcopy(clean)
+    patched = events_of(capture, "TRANSACTION", "TRANSACTION_PATCHED")[0]
+    extra = copy.deepcopy(patched)
+    extra["offset"] = max(e["offset"] for e in events_of(capture, "TRANSACTION")) + 1
+    extra["value"]["eventId"] = derived_uuid("unexpected-event")
+    capture["events"].append(extra)
+    out["unexpected-event"] = fixture(
+        "unexpected-event",
+        "A second TRANSACTION_PATCHED with a new eventId appeared for the key, but only one PATCH was answered.",
+        "each write claims exactly one event; a new eventId is a second fact, not a redelivery, and no write promised it",
+        provenance,
+        {"status": "FAIL", "reason": "UNEXPECTED_EVENT", "evidence": [ref(extra)], "pointer": "/eventType"},
+        capture, derivation=f"appended a copy of {ref(patched)} at offset {extra['offset']} with a new eventId")
+
+    capture = copy.deepcopy(clean)
+    account_event = events_of(capture, "ACCOUNT")[0]
+    deleted = copy.deepcopy(account_event)
+    deleted["offset"] = max(e["offset"] for e in events_of(capture, "ACCOUNT")) + 1
+    deleted["value"]["eventId"] = derived_uuid("unsolicited-delete")
+    deleted["value"]["eventType"] = "ACCOUNT_DELETED"
+    deleted["value"].pop("payload", None)
+    capture["events"].append(deleted)
+    out["unsolicited-delete"] = fixture(
+        "unsolicited-delete",
+        "An ACCOUNT_DELETED for the chain's account was published although no DELETE request was made.",
+        "an event that no HTTP write asked for is a phantom state change for every consumer",
+        provenance,
+        {"status": "FAIL", "reason": "UNEXPECTED_EVENT", "evidence": [ref(deleted)], "pointer": "/eventType"},
+        capture, derivation=f"appended a schema-valid ACCOUNT_DELETED (no payload) at {ref(deleted)} with a new eventId")
+
+    capture = copy.deepcopy(clean)
+    patches = [h for h in capture["http"] if h["method"] == "PATCH"]
+    second = copy.deepcopy(patches[0])
+    trace_id = second["requestTraceparent"].split("-")[1]
+    second["step"] = "patch transaction amount (second write)"
+    second["requestTraceparent"] = f"00-{trace_id}-{derived_uuid('second-patch-client').replace('-', '')[:16]}-01"
+    second["responseTraceresponse"] = f"00-{trace_id}-{derived_uuid('second-patch-server').replace('-', '')[:16]}-01"
+    capture["http"].append(second)
+    patched = events_of(capture, "TRANSACTION", "TRANSACTION_PATCHED")[0]
+    out["two-writes-one-event"] = fixture(
+        "two-writes-one-event",
+        "Two PATCH requests were answered 200, but only one TRANSACTION_PATCHED was published.",
+        "matching is one-to-one: one event cannot satisfy two writes, so the second write is missing its event",
+        provenance,
+        {"status": "FAIL", "reason": "MISSING_EVENT",
+         "evidence": [f'{patched["topic"]}#{patched["key"]}:TRANSACTION_PATCHED']},
+        capture, derivation="appended a second PATCH 200 outcome (same body, new client and server span ids) with no event")
+
+    capture = copy.deepcopy(clean)
+    for event in capture["events"]:
+        event["value"]["timestamp"] = "1970-01-01T00:00:00.000Z"
+    first = events_of(capture, "CLIENT")[0]  # the first write of the chain is checked first
+    out["timestamp-out-of-window"] = fixture(
+        "timestamp-out-of-window",
+        "Every event is stamped 1970-01-01T00:00:00Z: schema-valid, equal per key, but not when the write happened.",
+        "the producer stamps an event while its SERVER span is open, on the same clock; epoch dates are a producer bug",
+        provenance,
+        {"status": "FAIL", "reason": "HTTP_EVENT_MISMATCH", "evidence": [ref(first)], "pointer": "/timestamp"},
+        capture, derivation="set every record's timestamp to 1970-01-01T00:00:00.000Z")
+
+    capture = copy.deepcopy(clean)
+    capture["spans"] = []
+    first = events_of(capture, "CLIENT")[0]
+    out["spans-missing"] = fixture(
+        "spans-missing",
+        "The capture has every record and header but no spans.",
+        "replay and live share one rule: a 2xx write passes only with one complete HTTP -> SERVER -> PRODUCER -> CONSUMER chain",
+        provenance,
+        {"status": "FAIL", "reason": "TRACE_CONTEXT_BROKEN", "evidence": [ref(first)], "pointer": "spans"},
+        capture, derivation="removed every span")
 
     args.out.mkdir(parents=True, exist_ok=True)
     for name, content in out.items():
