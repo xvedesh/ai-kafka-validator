@@ -34,10 +34,10 @@ jobs:
         run: ./mvnw -B test -Dtestng.suite.file=testng-unit.xml
 
       - name: Offline replay of every contract fixture against its label
-        run: ./mvnw -B -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
+        run: ./mvnw -B -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
 
       - name: Diagnosis eval scorecard (deterministic, no model call)
-        run: ./mvnw -B -q exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
+        run: ./mvnw -B -q compile exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
 
       - name: Seeded schema drift must be detected offline (separate from the normal suite)
         run: scripts/seeded-failure/schema-drift.sh

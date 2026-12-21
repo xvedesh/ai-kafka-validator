@@ -13,8 +13,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 PORT="${PORT:-3300}"
 BOOTSTRAP="${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}"
-REASON="EVENT CONTRACT FAILED: SCHEMA_VIOLATION on event=transaction-events/"
-POINTER="pointer=/payload/amount expected=integer actual=string"
+# One pattern, matched on the single "EVENT CONTRACT FAILED" line: reason, event, pointer, expected and actual together.
+NAMED='SCHEMA_VIOLATION on event=transaction-events/[0-9]+@[0-9]+ eventId=[0-9a-f-]+ pointer=/payload/amount expected=integer actual=string'
 OUT=target/seeded-failure
 mkdir -p "$OUT"
 status=0
@@ -24,15 +24,15 @@ expect_named_failure() { # <label> <log> <exit code>
   if [ "$code" -eq 0 ]; then
     echo "[seeded] $label: PASSED - the seeded fault was NOT detected"; status=1; return
   fi
-  if grep -q "$REASON" "$log" && grep -q "$POINTER" "$log"; then
-    echo "[seeded] $label: failed as expected -> $(grep -m1 -o "SCHEMA_VIOLATION on event=[^ ]* eventId=[^ ]* $POINTER" "$log")"
+  if grep -Eq "EVENT CONTRACT FAILED: $NAMED" "$log"; then
+    echo "[seeded] $label: failed as expected -> $(grep -m1 -Eo "$NAMED" "$log")"
   else
     echo "[seeded] $label: failed for a different reason (see $log)"; status=1
   fi
 }
 
 replay() { # <capture> <log>
-  env -u OPENAI_API_KEY ./mvnw -B -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="$1" > "$2" 2>&1
+  env -u OPENAI_API_KEY ./mvnw -B -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="$1" > "$2" 2>&1
 }
 
 replay src/test/resources/contract-replay/v1/schema-drift.json "$OUT/offline-replay-fixture.txt"
