@@ -1,10 +1,10 @@
 {
   "label": "after-task2-kafka-it-local-live-broker",
   "notes": [
-    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment."
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment. Final run after the independent review fixes."
   ],
   "testng": {
-    "source": "<outside-repo>/lanes/after-task2-kafka-it/testng-results.xml",
+    "source": "<outside-repo>/lanes/r2-kafka-it/testng-results.xml",
     "counts": {
       "total": 3,
       "passed": 3,

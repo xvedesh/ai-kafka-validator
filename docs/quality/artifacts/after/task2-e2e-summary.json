@@ -1,11 +1,11 @@
 {
   "label": "after-task2-e2e-local-live-broker",
   "notes": [
-    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment.",
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment. Final run after the independent review fixes.",
     "command: ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:3300 -DkafkaBootstrapServers=localhost:9092"
   ],
   "cucumber": {
-    "source": "<outside-repo>/lanes/after-task2-e2e/cucumber.json",
+    "source": "<outside-repo>/lanes/r2-e2e/cucumber.json",
     "scenarios": {
       "passed": 34
     },
@@ -42,7 +42,7 @@
     "failedScenarios": []
   },
   "testng": {
-    "source": "<outside-repo>/lanes/after-task2-e2e/testng-results.xml",
+    "source": "<outside-repo>/lanes/r2-e2e/testng-results.xml",
     "counts": {
       "total": 34,
       "passed": 34,
@@ -59,16 +59,16 @@
   },
   "jacoco": {
     "main": {
-      "source": "<outside-repo>/lanes/after-task2-e2e/jacoco-main.csv",
+      "source": "<outside-repo>/lanes/r2-e2e/jacoco-main.csv",
       "excludedClasses": 0,
       "excludePattern": null,
       "total": {
-        "linesCovered": 516,
-        "linesTotal": 1977,
-        "linePct": 26.1,
-        "branchesCovered": 203,
-        "branchesTotal": 1154,
-        "branchPct": 17.6
+        "linesCovered": 572,
+        "linesTotal": 2104,
+        "linePct": 27.2,
+        "branchesCovered": 232,
+        "branchesTotal": 1214,
+        "branchPct": 19.1
       },
       "perPackage": {
         "com.analysis.ai": {
@@ -89,19 +89,19 @@
         },
         "com.analysis.eval": {
           "linesCovered": 0,
-          "linesTotal": 179,
+          "linesTotal": 208,
           "linePct": 0.0,
           "branchesCovered": 0,
-          "branchesTotal": 66,
+          "branchesTotal": 74,
           "branchPct": 0.0
         },
         "com.analysis.failure": {
-          "linesCovered": 134,
-          "linesTotal": 897,
-          "linePct": 14.9,
-          "branchesCovered": 27,
+          "linesCovered": 138,
+          "linesTotal": 900,
+          "linePct": 15.3,
+          "branchesCovered": 28,
           "branchesTotal": 475,
-          "branchPct": 5.7
+          "branchPct": 5.9
         },
         "com.analysis.failure.model": {
           "linesCovered": 0,
@@ -112,26 +112,26 @@
           "branchPct": 0.0
         },
         "com.contract": {
-          "linesCovered": 334,
-          "linesTotal": 526,
-          "linePct": 63.5,
-          "branchesCovered": 160,
-          "branchesTotal": 411,
-          "branchPct": 38.9
+          "linesCovered": 386,
+          "linesTotal": 621,
+          "linePct": 62.2,
+          "branchesCovered": 188,
+          "branchesTotal": 463,
+          "branchPct": 40.6
         }
       }
     },
     "test-scope": {
-      "source": "<outside-repo>/lanes/after-task2-e2e/jacoco-test-scope.csv",
+      "source": "<outside-repo>/lanes/r2-e2e/jacoco-test-scope.csv",
       "excludedClasses": 13,
       "excludePattern": "(Test|IT)$|^com\\.kafka\\.it\\.|^com\\.analysis\\.|^com\\.contract\\.[A-Za-z]+Test$",
       "total": {
-        "linesCovered": 1466,
-        "linesTotal": 1579,
-        "linePct": 92.8,
-        "branchesCovered": 116,
-        "branchesTotal": 182,
-        "branchPct": 63.7
+        "linesCovered": 1469,
+        "linesTotal": 1581,
+        "linePct": 92.9,
+        "branchesCovered": 117,
+        "branchesTotal": 184,
+        "branchPct": 63.6
       },
       "perPackage": {
         "com.api": {
@@ -183,12 +183,12 @@
           "branchPct": null
         },
         "com.step_defs": {
-          "linesCovered": 374,
-          "linesTotal": 392,
-          "linePct": 95.4,
-          "branchesCovered": 12,
-          "branchesTotal": 20,
-          "branchPct": 60.0
+          "linesCovered": 377,
+          "linesTotal": 394,
+          "linePct": 95.7,
+          "branchesCovered": 13,
+          "branchesTotal": 22,
+          "branchPct": 59.1
         },
         "com.utils": {
           "linesCovered": 26,

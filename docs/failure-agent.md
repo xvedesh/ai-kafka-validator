@@ -74,4 +74,4 @@ Live model calls:
 - the category, cited events and fix proposals are deterministic (rules and regular expressions)
 - the optional LLM summary needs an explicit opt-in: `-Dfailure.llm.enabled=true` or `FAILURE_LLM_ENABLED=true`, plus an API key and model
 - without the opt-in the key is not read and no request is made, even when a key is present in the environment
-- `new FailureAnalyzer(root, false)` disables the event contract rule and cited events; the diagnosis eval uses it as the pre-contract ablation
+- `new FailureAnalyzer(root, contractRule, citeEvents)` switches the two Task 2 additions separately: `contractRule` is one string match on the contract evaluator's own `EVENT CONTRACT FAILED:` line, `citeEvents` is `EventEvidenceExtractor` (cited events and the named contract reason). The diagnosis eval scores both ablations next to two keyword baselines; `new FailureAnalyzer(root, false)` turns both off

@@ -138,8 +138,8 @@ What decides what:
 - automatic and manual failure analysis through the Failure Analysis Agent
 - AI-powered guidance through two built-in agents: the Setup / Troubleshooting Agent and the Failure Analysis Agent
 - versioned event contracts (JSON Schema 2020-12) for the client -> account -> transaction chain, verified live against the broker and replayed offline from stored captures ([Event contract replay](#event-contract-replay-and-trace-evaluation))
-- W3C trace context from the HTTP request through the Kafka header to the consumer span, recorded as span-shaped JSON with OpenTelemetry semconv v1.30.0 attribute names (not the OTel SDK)
-- a labeled diagnosis eval that scores the Failure Analysis Agent against a naive keyword baseline, offline
+- W3C trace context from the HTTP request through the server span and the Kafka header, recorded as span-shaped JSON with OpenTelemetry semconv v1.30.0 attribute names (not the OTel SDK); the consumer span is recorded by the test's own capture consumer
+- a labeled diagnosis eval that scores the Failure Analysis Agent against keyword baselines and ablations, offline
 
 ## Quick Start
 
@@ -343,9 +343,11 @@ Relevant Kafka support code:
 
 `@EventContract` (`src/test/resources/features/EventContractE2E.feature`) runs a real chain through the API and the
 local broker: POST client, POST account, POST transaction, PATCH transaction amount. Every request carries a W3C
-`traceparent`. The step captures every record for the chain's keys, fetches the server spans, and evaluates the chain
-with `com.contract.ChainContractEvaluator`. The same capture is written in replay format under
-`target/event-contract/live/`, so the offline `ReplayGate` gives the same verdict without broker or server.
+`traceparent`. The step captures every record for the chain's keys, fetches the server spans, and evaluates the
+unmasked chain with `com.contract.ChainContractEvaluator`. The capture is stored in replay format under
+`target/event-contract/live/` with client personal fields masked; the step requires the masked copy to give the same
+verdict signature and records that signature, so the offline `ReplayGate` reproduces the live verdict without broker
+or server (`ContractReplayTest` checks this for the two live-recorded fixtures).
 
 **Contract v1** (`src/main/resources/event-contracts/v1/{client,account,transaction}-event.schema.json`):
 envelope `eventId` (uuid), `schemaVersion` `1.x`, `eventType`, `entityType`, entity id, `timestamp` (date-time),
@@ -357,19 +359,23 @@ without breaking the existing consumers, and the 33 existing scenarios pass unch
 
 | Rule | Verdict when broken |
 |---|---|
-| at-least-once delivery: identical redelivery (same `eventId`, same content) is deduplicated | passes as `DUPLICATE_DELIVERY_TOLERATED` |
-| same `eventId` with different content | `DUPLICATE_CONFLICT` |
-| every HTTP 2xx write publishes exactly its promised event for its key | `MISSING_EVENT` |
-| event payload equals the HTTP response; rejected writes publish nothing | `HTTP_EVENT_MISMATCH` |
+| at-least-once delivery: identical redelivery (same `eventId`, same content, same partition) is deduplicated | passes as `DUPLICATE_DELIVERY_TOLERATED` |
+| same `eventId` with different content, or on another partition | `DUPLICATE_CONFLICT` |
+| each HTTP 2xx write claims exactly one event of its promised type for its key (one-to-one; one event cannot satisfy two writes) | `MISSING_EVENT` |
+| every event for a chain key is claimed by a write (no unsolicited or second event, even with a new `eventId`) | `UNEXPECTED_EVENT` |
+| event payload equals the HTTP response; event timestamp lies inside the handling SERVER span +/- 5 s; rejected writes publish nothing | `HTTP_EVENT_MISMATCH` |
 | order is guaranteed per key within a partition only (lifecycle and timestamps); cross-key order is not asserted | `OUT_OF_ORDER_PER_KEY` |
 | account and transaction reference the chain; transaction currency = account currency | `CHAIN_LINK_BROKEN` |
-| HTTP `traceparent` -> SERVER span -> PRODUCER span (Kafka `traceparent` header) -> CONSUMER span; `correlationId` = trace id | `TRACE_CONTEXT_BROKEN` |
+| one complete chain per 2xx write: lowercase W3C `traceparent` -> SERVER span (the one `traceresponse` names) -> PRODUCER span (Kafka `traceparent` header) -> CONSUMER span, every span in the request's trace; `correlationId` = trace id; a capture without spans fails | `TRACE_CONTEXT_BROKEN` |
 | record does not match its schema | `SCHEMA_VIOLATION` (highest priority) |
 
 **Tracing, honestly stated:** this is W3C Trace Context propagation with span-shaped JSON records whose attribute
 names follow OpenTelemetry semantic conventions **v1.30.0** (`messaging.system`, `messaging.operation.type`,
 `messaging.destination.name`, `messaging.kafka.message.key`, `messaging.kafka.offset`, `messaging.message.id`, ...).
-It is OTel-compatible metadata, not the OpenTelemetry SDK, and nothing is exported to a collector. Spans carry ids,
+It is OTel-compatible metadata, not the OpenTelemetry SDK, and nothing is exported to a collector. The SERVER and
+PRODUCER spans come from the mock API; the CLIENT spans and the CONSUMER span are written by the test itself (the
+test's capture consumer derives the CONSUMER span from the header it has just read), so the CONSUMER span shows that the
+header was readable at consume time, not that an independent service continued the trace. Spans carry ids,
 routes, status codes and Kafka coordinates only; payloads and the Authorization header are never recorded, and the
 live step fails with `TRACE PRIVACY VIOLATION` if a span attribute contains request data. The server exposes the
 spans of one trace at `GET /__traces/{traceId}` (authenticated) and answers every request with a `traceresponse` header.
@@ -388,22 +394,25 @@ Commands (broker from `docker-compose.kafka.yml`, mock API on any port, e.g. `PO
 ./mvnw test -Dtestng.suite.file=testng.xml -Dcucumber.filter.tags=@EventContract -DbaseURI=http://localhost:3300
 
 # offline replay: one capture, or every fixture against its label
-./mvnw -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args=target/event-contract/live/chain-<traceId>.json
-./mvnw -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
+./mvnw -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args=target/event-contract/live/chain-<traceId>.json
+./mvnw -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
 
 # seeded failure (separate from the normal suite): exits 0 only if every lane failed with SCHEMA_VIOLATION /payload/amount
 scripts/seeded-failure/schema-drift.sh          # offline replay of the recorded seeded capture
 scripts/seeded-failure/schema-drift.sh --live   # plus seeded server (npm run start:seeded-schema-drift) + broker
 
 # diagnosis eval (deterministic, no model call)
-./mvnw -q exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
+./mvnw -q compile exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
 ```
 
-Replay fixtures (`src/test/resources/contract-replay/v1/`): `clean-chain` and `schema-drift` were recorded live;
+Replay fixtures (`src/test/resources/contract-replay/v1/`, 14): `clean-chain` and `schema-drift` were recorded live;
 `missing-event`, `duplicate-delivery`, `out-of-order-same-key`, `cross-key-interleaving`, `duplicate-conflict`,
-`trace-context-broken` and `chain-link-broken` are declared edits of the clean capture
+`trace-context-broken`, `chain-link-broken`, `unexpected-event`, `unsolicited-delete`, `two-writes-one-event`,
+`timestamp-out-of-window` and `spans-missing` are declared edits of the clean capture
 (`scripts/contract/derive_replay_fixtures.py`). Each fixture states its domain semantics and its expected verdict;
-the evaluator never reads the label. Client personal fields are masked (`***`) in every stored capture.
+the evaluator never receives the label, and `--check-labels` fails when a label disagrees with the verdict. Client
+personal fields are masked in every stored capture with a per-capture salted HMAC (salt not stored), which keeps
+equality inside the capture, so a conflict in a personal field still fails after masking.
 
 The diagnosis eval (`src/test/resources/diagnosis-eval/v1/labeled-failures.json`, n=16: 7 captured live,
 5 offline replay, 4 synthetic) is described in [docs/demo/DEMO.md](docs/demo/DEMO.md).

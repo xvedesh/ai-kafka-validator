@@ -58,7 +58,7 @@ Counts are from Surefire/TestNG XML and `target/cucumber.json`. Declarations are
 | Kafka utility integration (`testng-kafka-it.xml`) | baseline: none | 0 -> 3 | 3 | 0 | 0 | 0 |
 | Python agent tests | baseline: none | 0 -> 8 | 8 | 0 | 0 | 0 |
 | Full Docker stack (`docker compose up --build ...`) | 1 command | not run | | | | Not run in this session: it runs the same Cucumber suite as the hybrid lane above, and its port binding (9092, 3001) conflicts with the broker already used for the audit |
-| Setup assistant (`agent/main.py`, OpenAI Responses API) | interactive | not run | | | | Live model lane: not run, awaiting Slava's approval for model spend |
+| Setup assistant (`agent/main.py`, OpenAI Responses API) | interactive | not run | | | | Live model lane: not run, awaiting the repository owner's approval for model spend |
 | Failure-analysis LLM summary | optional | not run | | | | Live model lane: now needs `-Dfailure.llm.enabled=true`; not run, awaiting approval for model spend |
 
 No disabled tests, retries, `@Ignore`/`enabled=false`, empty feature files, pending/undefined steps or
@@ -172,20 +172,21 @@ After Task 2 (same tools and exclusions; the denominators grow because Task 2 ad
 `com.analysis.eval` to `src/main` and the `@EventContract` step code to `src/test`, so these numbers are not
 comparable to the columns above):
 
-| Lane | Scope (denominator) | After Task 2 |
+| Lane | Scope (denominator) | After Task 2 (final run, after the independent review fixes) |
 |---|---|---|
-| Unit, offline (71 tests) | `src/main`, lines / branches | 1435 / 1977 = **72.6%**, 745 / 1154 = **64.6%** (`com.contract` 91.3% / 73.0%, `com.analysis.eval` 93.3% / 87.9%) |
-| E2E, live broker (34 scenarios, 239 steps) | `src/main` | 516 / 1977 = **26.1%**, 203 / 1154 = **17.6%** (`com.contract` 63.5% / 38.9%: only the clean path runs live) |
-| E2E, live broker | `src/test` framework classes | 1466 / 1579 = **92.8%**, 116 / 182 = **63.7%** |
+| Unit, offline (86 tests) | `src/main`, lines / branches | 1566 / 2104 = **74.4%**, 812 / 1214 = **66.9%** (`com.contract` 93.2% / 77.5%, `com.analysis.eval` 94.2% / 89.2%) |
+| E2E, live broker (34 scenarios, 239 steps) | `src/main` | 572 / 2104 = **27.2%**, 232 / 1214 = **19.1%** (`com.contract` 62.2% / 40.6%: only the clean path runs live) |
+| E2E, live broker | `src/test` framework classes | 1469 / 1581 = **92.9%**, 117 / 184 = **63.6%** |
 | Kafka utility IT | consumer freshness | 3 / 3 passed (not a coverage lane) |
 | Python agent unit, offline | `agent/` | **41%** (unchanged; 8 / 8 tests) |
 
 Artifacts: `artifacts/after/task2-unit-summary.json`, `artifacts/after/task2-e2e-summary.json`,
 `artifacts/after/task2-kafka-it-summary.json`.
 
-The three mutants were re-run against the final suite (34 scenarios): all three are still killed (4, 17 and 4
-failures). Against `skip-patch-put-events` the new `@EventContract` scenario also fails live with
-`EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#<key>:TRANSACTION_PATCHED`
+The three mutants were re-run against the final suite (34 scenarios): all three are still killed (4, 18 and 4
+failures). The `@EventContract` scenario now fails on two of them by itself: `bad-event-timestamp` with
+`EVENT CONTRACT FAILED: HTTP_EVENT_MISMATCH ... pointer=/timestamp` (event stamped outside its SERVER span), and
+`skip-patch-put-events` with `EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#<key>:TRANSACTION_PATCHED`
 ([evidence](artifacts/after/mutation-probe-after-task2.txt)).
 
 ## 6. Before vs after
@@ -207,5 +208,5 @@ failures). Against `skip-patch-put-events` the new `@EventContract` scenario als
 |---|---|---|
 | Remote CI | not run | Push `feature/event-contract-replay` to GitHub; the workflow then runs `offline` and `kafka-e2e`. |
 | Full Docker stack | not run in this session | Free host ports 9092 and 3001, then `docker compose up --build --abort-on-container-exit --exit-code-from api-tests`. |
-| Live LLM summary / setup assistant | not run, awaiting Slava's approval for model spend | `-Dfailure.llm.enabled=true` plus a provider key and model; the setup assistant needs `OPENAI_API_KEY` and `pip install -r agent/requirements.txt`. |
+| Live LLM summary / setup assistant | not run, awaiting the repository owner's approval for model spend | `-Dfailure.llm.enabled=true` plus a provider key and model; the setup assistant needs `OPENAI_API_KEY` and `pip install -r agent/requirements.txt`. |
 | Node server line coverage | unmeasured | Add c8 and a graceful-shutdown path that flushes V8 coverage on Windows. |
