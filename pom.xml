@@ -78,6 +78,19 @@
         </plugins>
     </build>
 
+    <dependencyManagement>
+        <dependencies>
+            <!-- One Jackson line for every module (databind, jsr310 via the reporting plugin, yaml via the schema validator). -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.18.2</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>io.rest-assured</groupId>
@@ -120,10 +133,18 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- 2.18.x is required by json-schema-validator 1.5.x (nearest-wins would otherwise pick 2.13.0). -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.13.0</version>
+            <version>2.18.2</version>
+        </dependency>
+
+        <!-- Versioned event contracts (JSON Schema draft 2020-12). -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>1.5.6</version>
         </dependency>
 
         <dependency>

@@ -17,9 +17,19 @@ import java.util.Optional;
 
 public class FailureAnalyzer {
     private final Path projectRoot;
+    private final boolean contractAware;
 
     public FailureAnalyzer(Path projectRoot) {
+        this(projectRoot, true);
+    }
+
+    /**
+     * @param contractAware {@code false} reproduces the analyzer before event contract support (no contract rule,
+     *                      no cited events); used as the ablation baseline in the diagnosis eval.
+     */
+    public FailureAnalyzer(Path projectRoot, boolean contractAware) {
         this.projectRoot = projectRoot;
+        this.contractAware = contractAware;
     }
 
     public FailureAnalysis analyze(FailureEvidence evidence) {
@@ -29,6 +39,8 @@ public class FailureAnalyzer {
         List<String> nextChecks = buildNextChecks(evidence, category);
         List<com.analysis.failure.model.FixProposal> fixProposals =
                 new FixProposer().propose(category, evidence);
+        List<String> citedEvents = contractAware ? EventEvidenceExtractor.citedEvents(evidence.getErrorMessage()) : List.of();
+        String contractReason = contractAware ? EventEvidenceExtractor.contractReason(evidence.getErrorMessage()) : null;
 
         return new FailureAnalysis(
                 evidence,
@@ -41,8 +53,15 @@ public class FailureAnalyzer {
                 codeReferences,
                 nextChecks,
                 buildConfidence(category),
-                fixProposals
+                fixProposals,
+                citedEvents,
+                contractReason
         );
+    }
+
+    /** Category only, for evaluation harnesses that score the classifier in isolation. */
+    public FailureCategory classifyOnly(FailureEvidence evidence) {
+        return classify(evidence);
     }
 
     private FailureCategory classify(FailureEvidence evidence) {
@@ -60,6 +79,10 @@ public class FailureAnalyzer {
     }
 
     private FailureCategory classifyText(String combined) {
+
+        if (contractAware && combined.contains("event contract failed:")) {
+            return FailureCategory.EVENT_CONTRACT_VIOLATION;
+        }
 
         if (containsAny(combined,
                 "connection refused",
@@ -143,6 +166,7 @@ public class FailureAnalyzer {
         return switch (category) {
             case API_ASSERTION_FAILURE -> "API";
             case KAFKA_EVENT_NOT_FOUND, KAFKA_PAYLOAD_MISMATCH -> "Kafka";
+            case EVENT_CONTRACT_VIOLATION -> "Kafka event contract (producer)";
             case RELATIONSHIP_VALIDATION_FAILURE, DELETE_DEPENDENCY_FAILURE -> "Server/Business Rules";
             case CONFIGURATION_ERROR -> "Configuration";
             case INFRASTRUCTURE_ERROR -> "Infrastructure";
@@ -157,6 +181,8 @@ public class FailureAnalyzer {
                     "The scenario failed during API response validation, so the returned HTTP result did not match the test expectation.";
             case KAFKA_EVENT_NOT_FOUND ->
                     "The API flow reached Kafka verification, but no matching event was found within the configured timeout.";
+            case EVENT_CONTRACT_VIOLATION ->
+                    "The HTTP calls succeeded, but the events they produced broke event contract v1; the failure names the reason, the event and the JSON pointer.";
             case KAFKA_PAYLOAD_MISMATCH ->
                     "A Kafka message was consumed, but its metadata or payload did not match the expected API result.";
             case RELATIONSHIP_VALIDATION_FAILURE ->
@@ -188,6 +214,8 @@ public class FailureAnalyzer {
                     "The request completed, but the assertion layer did not see the expected HTTP outcome or payload shape. The most likely causes are an incorrect test expectation, a backend response contract change, or scenario state that was mutated differently than the API layer expected.";
             case KAFKA_EVENT_NOT_FOUND ->
                     "The Java test waited for a matching Kafka event by business key, but the event was not found. In this framework that usually means the backend route did not publish after a successful API action, the event went to a different topic, the consumer searched with the wrong entity id, or Kafka connectivity/topic discovery was not correct at runtime.";
+            case EVENT_CONTRACT_VIOLATION ->
+                    "The chain capture was evaluated against the versioned JSON Schemas and the declared domain semantics (at-least-once with eventId dedup, per-key ordering, chain links, trace context). The named reason identifies which rule broke; the cited event reference points at the exact record, so the producer change that introduced it is the first suspect, not the test.";
             case KAFKA_PAYLOAD_MISMATCH ->
                     "Kafka validation reached a consumed message, so publishing and polling likely worked. The mismatch is more likely inside the event contract itself: wrong topic, wrong event type, wrong entity key, or a payload difference between the server response and the emitted Kafka message.";
             case RELATIONSHIP_VALIDATION_FAILURE ->
@@ -245,7 +273,7 @@ public class FailureAnalyzer {
         addApiReference(refs, entity, action);
 
         switch (category) {
-            case KAFKA_EVENT_NOT_FOUND, KAFKA_PAYLOAD_MISMATCH -> {
+            case KAFKA_EVENT_NOT_FOUND, KAFKA_PAYLOAD_MISMATCH, EVENT_CONTRACT_VIOLATION -> {
                 addKafkaReference(refs, entity, evidence);
                 addServerRouteReference(refs, entity, action);
             }
@@ -287,6 +315,11 @@ public class FailureAnalyzer {
                     "Verify that the Java test and the Node server are using the same topic name and bootstrap server values.",
                     "Confirm the Kafka consumer searched with the expected business key from the API layer."
             );
+            case EVENT_CONTRACT_VIOLATION -> Arrays.asList(
+                    "Replay the stored capture offline with `./mvnw -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args=<capture>` (path in the failure message); it must reproduce the same named reason.",
+                    "Open the cited record and compare it with `src/main/resources/event-contracts/v1/` at the reported JSON pointer.",
+                    "Check `server/kafkaPublisher.js` for the producer change (field type, rename, missing header) before touching the test."
+            );
             case KAFKA_PAYLOAD_MISMATCH -> Arrays.asList(
                     "Open the `Kafka Consumed Message` and `Kafka Payload Assertions` attachments in the report and compare them field by field.",
                     "Check whether the server route mutates the entity before publishing, especially on PUT/PATCH flows.",
@@ -327,7 +360,7 @@ public class FailureAnalyzer {
 
     private String buildConfidence(FailureCategory category) {
         return switch (category) {
-            case RELATIONSHIP_VALIDATION_FAILURE, DELETE_DEPENDENCY_FAILURE -> "HIGH";
+            case RELATIONSHIP_VALIDATION_FAILURE, DELETE_DEPENDENCY_FAILURE, EVENT_CONTRACT_VIOLATION -> "HIGH";
             case API_ASSERTION_FAILURE, KAFKA_EVENT_NOT_FOUND, KAFKA_PAYLOAD_MISMATCH,
                     CONFIGURATION_ERROR, INFRASTRUCTURE_ERROR, TEST_DATA_ISSUE -> "MEDIUM";
             case UNKNOWN -> "LOW";

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-kafka-validator:event-contract:v1:transaction-event",
+  "title": "transaction-events envelope, contract v1 (schemaVersion 1.x)",
+  "description": "Tolerant reader: unknown envelope and payload fields are allowed; required fields, types and formats are not negotiable within v1.",
+  "type": "object",
+  "required": ["eventId", "schemaVersion", "eventType", "entityType", "entityId", "timestamp"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "schemaVersion": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "correlationId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "eventType": { "enum": ["TRANSACTION_CREATED", "TRANSACTION_UPDATED", "TRANSACTION_PATCHED", "TRANSACTION_DELETED"] },
+    "entityType": { "const": "TRANSACTION" },
+    "entityId": { "type": "string", "pattern": "^T[0-9]+$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "payload": { "$ref": "#/$defs/transaction" }
+  },
+  "if": { "properties": { "eventType": { "const": "TRANSACTION_DELETED" } } },
+  "then": { "not": { "required": ["payload"] } },
+  "else": { "required": ["payload"] },
+  "$defs": {
+    "transaction": {
+      "type": "object",
+      "required": ["id", "clientId", "accountId", "type", "amount", "currency", "date"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^T[0-9]+$" },
+        "clientId": { "type": ["string", "integer"] },
+        "accountId": { "type": "string", "pattern": "^A[0-9]+$" },
+        "type": { "enum": ["Deposit", "Withdrawal", "Transfer"] },
+        "amount": { "type": "integer", "exclusiveMinimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "date": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}

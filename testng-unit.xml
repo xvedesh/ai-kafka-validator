@@ -7,6 +7,16 @@
             <class name="com.analysis.failure.FailureAnalyzerTest"/>
             <class name="com.analysis.failure.FailureAgentSupportTest"/>
             <class name="com.analysis.ai.rag.RetrievalServiceTest"/>
+            <class name="com.analysis.failure.EventContractDiagnosisTest"/>
+            <class name="com.analysis.eval.DiagnosisEvalTest"/>
+        </classes>
+    </test>
+    <test name="Event contract v1 and offline replay">
+        <classes>
+            <class name="com.contract.TraceContextTest"/>
+            <class name="com.contract.EventSchemaRegistryTest"/>
+            <class name="com.contract.ChainContractEvaluatorTest"/>
+            <class name="com.contract.ContractReplayTest"/>
         </classes>
     </test>
 </suite>

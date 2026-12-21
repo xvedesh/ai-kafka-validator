@@ -33,8 +33,24 @@ public class FixProposer {
             case KAFKA_EVENT_NOT_FOUND -> proposeKafkaEventNotFound(evidence);
             case CONFIGURATION_ERROR -> proposeConfigurationError(evidence);
             case INFRASTRUCTURE_ERROR -> proposeInfrastructureError();
+            case EVENT_CONTRACT_VIOLATION -> proposeContractViolation(evidence);
             default -> List.of();
         };
+    }
+
+    private List<FixProposal> proposeContractViolation(FailureEvidence evidence) {
+        String error = evidence.getErrorMessage();
+        String reason = EventEvidenceExtractor.contractReason(error);
+        List<String> cited = EventEvidenceExtractor.citedEvents(error);
+        String capture = EventEvidenceExtractor.replayCapture(error);
+        return List.of(new FixProposal(
+                "Event contract v1 reports `" + (reason == null ? "a violation" : reason) + "`"
+                        + (cited.isEmpty() ? "" : " at `" + cited.get(0) + "`")
+                        + ". Treat it as a producer change first (`server/kafkaPublisher.js`, `server/index.js`); do not relax "
+                        + "`src/main/resources/event-contracts/v1/` or the test to make it pass. If the change is intended, publish it "
+                        + "as a new contract version instead. Reproduce offline: `./mvnw -q exec:java -Dexec.mainClass=com.contract.ReplayGate "
+                        + "-Dexec.args=" + (capture == null ? "<capture.json>" : capture) + "`.",
+                null, null, null, null));
     }
 
     private List<FixProposal> proposeKafkaEventNotFound(FailureEvidence evidence) {

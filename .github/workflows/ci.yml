@@ -16,7 +16,7 @@ env:
 
 jobs:
   offline:
-    name: offline (unit + agent tools)
+    name: offline (unit + contract replay + diagnosis eval + agent tools)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -30,8 +30,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Unit suite (event validators, failure analyzer, retrieval, LLM gate)
+      - name: Unit suite (event validators, event contract v1, replay fixtures, failure analyzer, diagnosis eval)
         run: ./mvnw -B test -Dtestng.suite.file=testng-unit.xml
+
+      - name: Offline replay of every contract fixture against its label
+        run: ./mvnw -B -q exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
+
+      - name: Diagnosis eval scorecard (deterministic, no model call)
+        run: ./mvnw -B -q exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
+
+      - name: Seeded schema drift must be detected offline (separate from the normal suite)
+        run: scripts/seeded-failure/schema-drift.sh
 
       - name: Summarize unit results
         if: always()
@@ -55,6 +64,9 @@ jobs:
             target/surefire-reports/
             target/site/jacoco/
             target/quality/
+            target/event-contract/
+            target/diagnosis-eval/
+            target/seeded-failure/
 
   kafka-e2e:
     name: live local broker (Kafka + mock API + Cucumber E2E)
@@ -100,15 +112,24 @@ jobs:
       - name: Kafka utility integration checks (consumer freshness)
         run: ./mvnw -B test -Dtestng.suite.file=testng-kafka-it.xml
 
-      - name: Full Cucumber E2E suite against the live broker
+      - name: Full Cucumber E2E suite against the live broker (includes @EventContract)
         run: ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:$SANDBOX_PORT -DkafkaBootstrapServers=localhost:9092
+
+      - name: Keep the normal-run reports before the seeded lane overwrites target/
+        if: always()
+        run: mkdir -p target/normal-run && cp -r target/cucumber.json target/surefire-reports target/event-contract target/normal-run/ 2>/dev/null || true
+
+      - name: Seeded schema drift must fail live and offline for the same named reason
+        env:
+          PORT: "3301"
+        run: scripts/seeded-failure/schema-drift.sh --live
 
       - name: Summarize E2E results
         if: always()
         run: |
           python scripts/quality/summarize_results.py --label ci-kafka-e2e \
-            --cucumber target/cucumber.json \
-            --testng target/surefire-reports/testng-results.xml \
+            --cucumber target/normal-run/cucumber.json \
+            --testng target/normal-run/surefire-reports/testng-results.xml \
             --jacoco main=target/site/jacoco/jacoco.csv \
             --out target/quality/kafka-e2e-summary.json
 
@@ -119,11 +140,14 @@ jobs:
           name: kafka-e2e-reports
           if-no-files-found: error
           path: |
+            target/normal-run/
             target/cucumber.json
             target/cucumber-report.html
             target/surefire-reports/
             target/failure-analysis.md
             target/quality/
+            target/event-contract/
+            target/seeded-failure/
             target-server.log
 
       - name: Stop Kafka

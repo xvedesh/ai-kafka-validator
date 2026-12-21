@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-kafka-validator:event-contract:v1:client-event",
+  "title": "client-events envelope, contract v1 (schemaVersion 1.x)",
+  "description": "Tolerant reader: unknown envelope and payload fields are allowed. Personal fields are typed only; their values are masked in stored captures.",
+  "type": "object",
+  "required": ["eventId", "schemaVersion", "eventType", "entityType", "clientId", "timestamp"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "schemaVersion": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "correlationId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "eventType": { "enum": ["CLIENT_CREATED", "CLIENT_UPDATED", "CLIENT_PATCHED", "CLIENT_DELETED"] },
+    "entityType": { "const": "CLIENT" },
+    "clientId": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "payload": { "$ref": "#/$defs/client" }
+  },
+  "if": { "properties": { "eventType": { "const": "CLIENT_DELETED" } } },
+  "then": { "not": { "required": ["payload"] } },
+  "else": { "required": ["payload"] },
+  "$defs": {
+    "client": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": ["string", "integer"] },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "object" }
+      }
+    }
+  }
+}

@@ -83,7 +83,7 @@ public class FailureLlmSummaryGenerator {
             builder.append("Why it happened: ").append(analysis.getRootCause()).append(System.lineSeparator());
             builder.append("Fix steps: ").append(String.join(" | ", analysis.getNextChecks())).append(System.lineSeparator());
 
-            List<ProjectChunk> chunks = retrievalService.retrieve(buildQuery(analysis), 3);
+            List<ProjectChunk> chunks = retrievalService.retrieve(retrievalQuery(analysis), 3);
             if (!chunks.isEmpty()) {
                 builder.append("Retrieved repository context:").append(System.lineSeparator());
                 for (ProjectChunk chunk : chunks) {
@@ -98,7 +98,8 @@ public class FailureLlmSummaryGenerator {
         return builder.toString();
     }
 
-    private String buildQuery(FailureAnalysis analysis) {
+    /** The keyword-retrieval query; package-visible so the diagnosis eval scores exactly what the prompt uses. */
+    public static String retrievalQuery(FailureAnalysis analysis) {
         return analysis.getEvidence().getScenarioName() + " "
                 + analysis.getEvidence().getFailedStepText() + " "
                 + analysis.getCategory() + " "
