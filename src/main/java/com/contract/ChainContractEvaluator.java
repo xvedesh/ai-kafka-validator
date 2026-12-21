@@ -53,7 +53,14 @@ public class ChainContractEvaluator {
         List<String> notes = new ArrayList<>();
         Map<String, String> topics = capture.topics() == null ? Map.of() : capture.topics();
         Map<String, Entity> entityByTopic = new HashMap<>();
-        topics.forEach((entity, topic) -> entityByTopic.put(topic, Entity.valueOf(entity.toUpperCase(Locale.ROOT))));
+        topics.forEach((entity, topic) -> {
+            String name = entity.toUpperCase(Locale.ROOT);
+            if (java.util.Arrays.stream(Entity.values()).anyMatch(known -> known.name().equals(name))) {
+                entityByTopic.put(topic, Entity.valueOf(name));
+            } else {
+                notes.add("topic " + topic + " (" + entity + ") has no v1 contract; its records are not schema-checked");
+            }
+        });
 
         List<CapturedEvent> records = new ArrayList<>(capture.events() == null ? List.of() : capture.events());
         records.sort(Comparator.comparing(CapturedEvent::topic).thenComparingInt(CapturedEvent::partition)

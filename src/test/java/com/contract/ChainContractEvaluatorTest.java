@@ -187,6 +187,17 @@ public class ChainContractEvaluatorTest {
     }
 
     @Test
+    public void topicsWithoutAContractAreNotedInsteadOfCrashing() throws IOException {
+        ChainCapture capture = clean();
+        Map<String, String> topics = new LinkedHashMap<>(capture.topics());
+        topics.put("PORTFOLIO", "portfolio-events");
+        ContractVerdict verdict = evaluator.evaluate(new ChainCapture(topics, capture.chain(), capture.http(),
+                capture.events(), capture.spans()));
+        Assert.assertEquals(verdict.reason(), ContractReason.CONTRACT_OK);
+        Assert.assertTrue(verdict.notes().stream().anyMatch(note -> note.contains("portfolio-events (PORTFOLIO) has no v1 contract")));
+    }
+
+    @Test
     public void eventsOutsideTheChainTopicsAreNotedNotEvaluated() throws IOException {
         ChainCapture capture = clean();
         List<CapturedEvent> events = new ArrayList<>(capture.events());

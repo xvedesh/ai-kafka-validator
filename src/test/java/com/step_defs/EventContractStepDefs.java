@@ -79,7 +79,7 @@ public class EventContractStepDefs {
 
         ObjectNode client = MAPPER.createObjectNode();
         client.put("id", clientId);
-        client.put("firstName", "Contract");
+        client.put("firstName", "Synthetic" + random.nextInt(1000, 10000));
         client.put("lastName", "Chain" + random.nextInt(1000, 10000));
         client.put("email", "contract.chain." + random.nextInt(1000, 10000) + "@example.test");
         client.put("phone", "000-000-" + random.nextInt(1000, 10000));
