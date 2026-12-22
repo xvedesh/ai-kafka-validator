@@ -3,12 +3,15 @@ const express = require('express');
 const jsonServer = require('json-server');
 const jwt = require('jsonwebtoken');
 const {
+  SCHEMA_VERSION,
+  activeSeededFault,
   connectProducer,
   disconnectProducer,
   publishClientEvent,
   publishEntityEvent,
   topics
 } = require('./kafkaPublisher');
+const { SEMCONV_VERSION, spansForTrace, traceMiddleware } = require('./tracing');
 
 const server = jsonServer.create();
 const router = jsonServer.router('clients.json'); // Adjust the path to your JSON file as necessary
@@ -164,11 +167,15 @@ function mergeDeep(target, source) {
 
 server.use(middlewares);
 server.use(express.json());
+server.use(traceMiddleware);
 
 server.get('/health', (_req, res) => {
   res.status(200).jsonp({
     status: 'UP',
-    kafkaTopics: topics
+    kafkaTopics: topics,
+    eventSchemaVersion: SCHEMA_VERSION,
+    traceContext: { propagation: 'w3c-traceparent', semconvVersion: SEMCONV_VERSION, sdk: 'none (span-shaped JSON)' },
+    seededFault: activeSeededFault
   });
 });
 
@@ -210,6 +217,15 @@ server.use((req, res, next) => {
   }
 });
 
+// Spans recorded for one trace (bounded in-memory buffer). Authenticated like every data route.
+server.get('/__traces/:traceId', (req, res) => {
+  const traceId = String(req.params.traceId).toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(traceId)) {
+    return res.status(400).jsonp({ message: 'traceId must be 32 lowercase hex characters' });
+  }
+  return res.status(200).jsonp({ traceId, semconvVersion: SEMCONV_VERSION, spans: spansForTrace(traceId) });
+});
+
 server.post('/clients', async (req, res) => {
   const client = req.body;
   const clientId = String(client.id);
@@ -224,7 +240,7 @@ server.post('/clients', async (req, res) => {
 
   try {
     getClientCollection().push(client).write();
-    await publishClientEvent('CLIENT_CREATED', clientId, client);
+    await publishClientEvent('CLIENT_CREATED', clientId, client, req.traceContext);
     return res.status(201).jsonp(client);
   } catch (error) {
     console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish CLIENT_CREATED for clientId=${clientId}`, error);
@@ -247,7 +263,7 @@ server.put('/clients/:id', async (req, res) => {
 
   try {
     getClientCollection().find({ id: req.params.id }).assign(updatedClient).write();
-    await publishClientEvent('CLIENT_UPDATED', clientId, updatedClient);
+    await publishClientEvent('CLIENT_UPDATED', clientId, updatedClient, req.traceContext);
     return res.status(200).jsonp(updatedClient);
   } catch (error) {
     console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish CLIENT_UPDATED for clientId=${clientId}`, error);
@@ -268,7 +284,7 @@ server.patch('/clients/:id', async (req, res) => {
 
   try {
     getClientCollection().find({ id: req.params.id }).assign(patchedClient).write();
-    await publishClientEvent('CLIENT_PATCHED', clientId, patchedClient);
+    await publishClientEvent('CLIENT_PATCHED', clientId, patchedClient, req.traceContext);
     return res.status(200).jsonp(patchedClient);
   } catch (error) {
     console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish CLIENT_PATCHED for clientId=${clientId}`, error);
@@ -291,7 +307,7 @@ server.delete('/clients/:id', async (req, res) => {
 
   try {
     getClientCollection().remove({ id: req.params.id }).write();
-    await publishClientEvent('CLIENT_DELETED', clientId);
+    await publishClientEvent('CLIENT_DELETED', clientId, undefined, req.traceContext);
     return res.status(200).jsonp({ id: clientId, deleted: true });
   } catch (error) {
     console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish CLIENT_DELETED for clientId=${clientId}`, error);
@@ -330,7 +346,7 @@ function registerEntityRoutes(config) {
 
     try {
       getCollection(collectionName).push(entity).write();
-      await publishEntityEvent(topic, createdEventType, entityType, entityId, entity);
+      await publishEntityEvent(topic, createdEventType, entityType, entityId, entity, req.traceContext);
       return res.status(201).jsonp(entity);
     } catch (error) {
       console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish ${createdEventType} for ${entityType} entityId=${entityId}`, error);
@@ -358,7 +374,7 @@ function registerEntityRoutes(config) {
 
     try {
       getCollection(collectionName).find({ id: req.params.id }).assign(updatedEntity).write();
-      await publishEntityEvent(topic, updatedEventType, entityType, entityId, updatedEntity);
+      await publishEntityEvent(topic, updatedEventType, entityType, entityId, updatedEntity, req.traceContext);
       return res.status(200).jsonp(updatedEntity);
     } catch (error) {
       console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish ${updatedEventType} for ${entityType} entityId=${entityId}`, error);
@@ -384,7 +400,7 @@ function registerEntityRoutes(config) {
 
     try {
       getCollection(collectionName).find({ id: req.params.id }).assign(patchedEntity).write();
-      await publishEntityEvent(topic, patchedEventType, entityType, entityId, patchedEntity);
+      await publishEntityEvent(topic, patchedEventType, entityType, entityId, patchedEntity, req.traceContext);
       return res.status(200).jsonp(patchedEntity);
     } catch (error) {
       console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish ${patchedEventType} for ${entityType} entityId=${entityId}`, error);
@@ -409,7 +425,7 @@ function registerEntityRoutes(config) {
 
     try {
       getCollection(collectionName).remove({ id: req.params.id }).write();
-      await publishEntityEvent(topic, deletedEventType, entityType, entityId);
+      await publishEntityEvent(topic, deletedEventType, entityType, entityId, undefined, req.traceContext);
       return res.status(200).jsonp({ id: entityId, deleted: true });
     } catch (error) {
       console.error(`${FRAMEWORK_PREFIX}[Kafka] Failed to publish ${deletedEventType} for ${entityType} entityId=${entityId}`, error);
@@ -453,10 +469,13 @@ registerEntityRoutes({
 
 server.use(router);
 
+// PORT is optional and backward compatible: the default stays 3000 (Docker and README flows).
+const PORT = Number.parseInt(process.env.PORT || '3000', 10);
+
 connectProducer()
   .then(() => {
-    const httpServer = server.listen(3000, () => {
-      console.log(`${FRAMEWORK_PREFIX} AI Kafka Validator initialized. JSON Server is running with mock authentication`);
+    const httpServer = server.listen(PORT, () => {
+      console.log(`${FRAMEWORK_PREFIX} AI Kafka Validator initialized on port ${PORT}. JSON Server is running with mock authentication`);
     });
 
     process.on('SIGTERM', async () => {

@@ -17,6 +17,22 @@ RESTRICTED_PATTERNS = [
     r"\bgit\s+reset\s+--hard\b",
     r"\bgit\s+clean\b",
     r"\bdocker\s+compose\s+down\s+-v\b",
+    # "docker compose -f <file> down -v" (the README stop command) also deletes volumes.
+    r"\bdocker(?:-compose|\s+compose)\b.*\bdown\b.*(?:\s-v\b|--volumes\b)",
+    # Windows / PowerShell destructive or state-changing commands.
+    r"\bdel\b",
+    r"\berase\b",
+    r"\brd\b",
+    r"\bremove-item\b",
+    r"\bstop-process\b",
+    r"\btaskkill\b",
+    r"\bset-content\b",
+    r"\bout-file\b",
+    r"\bnew-item\b",
+    r"\bshutdown\b",
+    # Piping downloaded or generated text into an interpreter.
+    r"\|\s*(?:sh|bash|zsh|pwsh|powershell|python3?|node|iex)\b",
+    r"\binvoke-expression\b",
     r"\bdocker\s+system\s+prune\b",
     r"\bdocker\s+volume\s+rm\b",
     r"\bdocker\s+container\s+prune\b",

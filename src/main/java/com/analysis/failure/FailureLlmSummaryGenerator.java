@@ -12,12 +12,18 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class FailureLlmSummaryGenerator {
-    private final OpenAiCompatibleConfig config = OpenAiCompatibleConfig.forFailureAnalysis();
+    private final OpenAiCompatibleConfig config;
     private final OpenAiCompatibleClient client = new OpenAiCompatibleClient();
-    private final RetrievalService retrievalService;
+    private final Path projectRoot;
+    private RetrievalService retrievalService;
 
     public FailureLlmSummaryGenerator(Path projectRoot) {
-        this.retrievalService = buildRetrievalService(projectRoot);
+        this(projectRoot, OpenAiCompatibleConfig.forFailureAnalysis());
+    }
+
+    FailureLlmSummaryGenerator(Path projectRoot, OpenAiCompatibleConfig config) {
+        this.projectRoot = projectRoot;
+        this.config = config;
     }
 
     public boolean isAvailable() {
@@ -27,6 +33,11 @@ public class FailureLlmSummaryGenerator {
     public String tryGenerateSummary(List<FailureAnalysis> analyses, String mode) {
         if (!isAvailable() || analyses == null || analyses.isEmpty()) {
             return null;
+        }
+
+        if (retrievalService == null) {
+            // Built lazily: the keyword retrieval only feeds the opt-in LLM prompt.
+            retrievalService = buildRetrievalService(projectRoot);
         }
 
         try {
@@ -72,7 +83,7 @@ public class FailureLlmSummaryGenerator {
             builder.append("Why it happened: ").append(analysis.getRootCause()).append(System.lineSeparator());
             builder.append("Fix steps: ").append(String.join(" | ", analysis.getNextChecks())).append(System.lineSeparator());
 
-            List<ProjectChunk> chunks = retrievalService.retrieve(buildQuery(analysis), 3);
+            List<ProjectChunk> chunks = retrievalService.retrieve(retrievalQuery(analysis), 3);
             if (!chunks.isEmpty()) {
                 builder.append("Retrieved repository context:").append(System.lineSeparator());
                 for (ProjectChunk chunk : chunks) {
@@ -87,7 +98,8 @@ public class FailureLlmSummaryGenerator {
         return builder.toString();
     }
 
-    private String buildQuery(FailureAnalysis analysis) {
+    /** The keyword-retrieval query; package-visible so the diagnosis eval scores exactly what the prompt uses. */
+    public static String retrievalQuery(FailureAnalysis analysis) {
         return analysis.getEvidence().getScenarioName() + " "
                 + analysis.getEvidence().getFailedStepText() + " "
                 + analysis.getCategory() + " "

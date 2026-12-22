@@ -1,0 +1,155 @@
+name: ci
+
+# Deterministic lanes only. No job reads a model API key: the optional LLM summary needs an
+# explicit -Dfailure.llm.enabled=true opt-in, which no job sets.
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_OPTS: -Dmaven.wagon.http.retryHandler.count=3
+
+jobs:
+  offline:
+    name: offline (unit + contract replay + diagnosis eval + agent tools)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit suite (event validators, event contract v1, replay fixtures, failure analyzer, diagnosis eval)
+        run: ./mvnw -B test -Dtestng.suite.file=testng-unit.xml
+
+      - name: Offline replay of every contract fixture against its label
+        run: ./mvnw -B -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
+
+      - name: Diagnosis eval scorecard (deterministic, no model call)
+        run: ./mvnw -B -q compile exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
+
+      - name: Seeded schema drift must be detected offline (separate from the normal suite)
+        run: scripts/seeded-failure/schema-drift.sh
+
+      - name: Summarize unit results
+        if: always()
+        run: |
+          python scripts/quality/summarize_results.py --label ci-offline-unit \
+            --testng target/surefire-reports/testng-results.xml \
+            --jacoco main=target/site/jacoco/jacoco.csv \
+            --out target/quality/offline-unit-summary.json
+
+      - name: Python setup-agent tool tests
+        working-directory: agent
+        run: python -m unittest discover -s tests -v
+
+      - name: Upload offline reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-reports
+          if-no-files-found: error
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+            target/quality/
+            target/event-contract/
+            target/diagnosis-eval/
+            target/seeded-failure/
+
+  kafka-e2e:
+    name: live local broker (Kafka + mock API + Cucumber E2E)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SANDBOX_PORT: "3300"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start Kafka (official confluentinc image) and wait for its healthcheck
+        run: docker compose -f docker-compose.kafka.yml up -d --wait --wait-timeout 180
+
+      - name: Install mock API dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Start mock API and poll /health (bounded)
+        working-directory: server
+        run: |
+          PORT=$SANDBOX_PORT KAFKA_BOOTSTRAP_SERVERS=localhost:9092 nohup npm start > ../target-server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sf "http://localhost:$SANDBOX_PORT/health" > /dev/null; then
+              echo "mock API ready after $attempt attempt(s)"; exit 0
+            fi
+            sleep 1
+          done
+          echo "mock API did not become ready"; cat ../target-server.log; exit 1
+
+      - name: Kafka utility integration checks (consumer freshness)
+        run: ./mvnw -B test -Dtestng.suite.file=testng-kafka-it.xml
+
+      - name: Full Cucumber E2E suite against the live broker (includes @EventContract)
+        run: ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:$SANDBOX_PORT -DkafkaBootstrapServers=localhost:9092
+
+      - name: Keep the normal-run reports before the seeded lane overwrites target/
+        if: always()
+        run: mkdir -p target/normal-run && cp -r target/cucumber.json target/surefire-reports target/event-contract target/normal-run/ 2>/dev/null || true
+
+      - name: Seeded schema drift must fail live and offline for the same named reason
+        env:
+          PORT: "3301"
+        run: scripts/seeded-failure/schema-drift.sh --live
+
+      - name: Summarize E2E results
+        if: always()
+        run: |
+          python scripts/quality/summarize_results.py --label ci-kafka-e2e \
+            --cucumber target/normal-run/cucumber.json \
+            --testng target/normal-run/surefire-reports/testng-results.xml \
+            --jacoco main=target/site/jacoco/jacoco.csv \
+            --out target/quality/kafka-e2e-summary.json
+
+      - name: Upload E2E reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kafka-e2e-reports
+          if-no-files-found: error
+          path: |
+            target/normal-run/
+            target/cucumber.json
+            target/cucumber-report.html
+            target/surefire-reports/
+            target/failure-analysis.md
+            target/quality/
+            target/event-contract/
+            target/seeded-failure/
+            target-server.log
+
+      - name: Stop Kafka
+        if: always()
+        run: docker compose -f docker-compose.kafka.yml down -v

@@ -1,0 +1,9 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+<!-- Live-broker integration checks for the Kafka test utilities (needs Kafka only, no mock server). -->
+<suite name="AI Kafka Validator Kafka Utility IT" parallel="false" thread-count="1">
+    <test name="Kafka consumer integration">
+        <classes>
+            <class name="com.kafka.it.ConsumerFreshnessIT"/>
+        </classes>
+    </test>
+</suite>

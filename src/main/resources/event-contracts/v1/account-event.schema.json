@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-kafka-validator:event-contract:v1:account-event",
+  "title": "account-events envelope, contract v1 (schemaVersion 1.x)",
+  "description": "Tolerant reader: unknown envelope and payload fields are allowed; required fields, types and formats are not negotiable within v1.",
+  "type": "object",
+  "required": ["eventId", "schemaVersion", "eventType", "entityType", "entityId", "timestamp"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "schemaVersion": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "correlationId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "eventType": { "enum": ["ACCOUNT_CREATED", "ACCOUNT_UPDATED", "ACCOUNT_PATCHED", "ACCOUNT_DELETED"] },
+    "entityType": { "const": "ACCOUNT" },
+    "entityId": { "type": "string", "pattern": "^A[0-9]+$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "payload": { "$ref": "#/$defs/account" }
+  },
+  "if": { "properties": { "eventType": { "const": "ACCOUNT_DELETED" } } },
+  "then": { "not": { "required": ["payload"] } },
+  "else": { "required": ["payload"] },
+  "$defs": {
+    "account": {
+      "type": "object",
+      "required": ["id", "clientId", "type", "balance", "currency", "creationDate"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^A[0-9]+$" },
+        "clientId": { "type": ["string", "integer"] },
+        "type": { "type": "string", "minLength": 1 },
+        "balance": { "type": "integer" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "creationDate": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}

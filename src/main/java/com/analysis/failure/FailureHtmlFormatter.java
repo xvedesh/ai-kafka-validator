@@ -63,6 +63,10 @@ public final class FailureHtmlFormatter {
                     .append("<li><strong>Failed step:</strong> <code>").append(escape(analysis.getEvidence().getFullFailedStep().trim())).append("</code></li>")
                     .append("<li><strong>Failure category:</strong> <code>").append(analysis.getCategory()).append("</code></li>")
                     .append("<li><strong>Likely layer:</strong> <code>").append(escape(analysis.getLikelyLayer())).append("</code></li>")
+                    .append(analysis.getContractReason() == null ? "" : "<li><strong>Contract reason:</strong> <code>"
+                            + escape(analysis.getContractReason()) + "</code></li>")
+                    .append(analysis.getCitedEvents().isEmpty() ? "" : "<li><strong>Cited events:</strong> <code>"
+                            + escape(String.join(", ", analysis.getCitedEvents())) + "</code></li>")
                     .append("<li><strong>Short explanation:</strong> ").append(escape(analysis.getShortExplanation())).append("</li>")
                     .append("</ul>");
 

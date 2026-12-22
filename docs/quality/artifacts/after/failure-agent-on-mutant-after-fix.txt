@@ -1,0 +1,15 @@
+# Manual FailureAnalysisAgent on the same mutant output AFTER the proposer fix (local, offline, deterministic)
+=== AI Kafka Validator - Failure Analysis ===
+Mode: deterministic only (live LLM summary not opted in; set -Dfailure.llm.enabled=true to allow)
+Failure analysis markdown written to target\failure-analysis.md
+Failure analysis HTML written to target\failure-analysis.html
+Mirrored into test reports: target\surefire-reports\failure-analysis.html and target\cucumber\cucumber-html-reports\failure-analysis.html
+---------------------------------------------
+Proposed Fixes
+---------------------------------------------
+1. Patch account publishes Kafka event [KAFKA_EVENT_NOT_FOUND]
+   Fix: The consumer polled the topic but found no event for key `A514316` (records on the topic belong to other entities). Treat this as a producer defect first: verify that `server/kafkaPublisher.js` publishes `ACCOUNT_PATCHED` for the `ACCOUNT` route after the API call and that the topic name matches. Changing the expected event type would hide the regression.
+2. Update portfolio publishes Kafka event [KAFKA_EVENT_NOT_FOUND]
+   Fix: The consumer polled the topic but found no event for key `P134967` (records on the topic belong to other entities). Treat this as a producer defect first: verify that `server/kafkaPublisher.js` publishes `PORTFOLIO_UPDATED` for the `PORTFOLIO` route after the API call and that the topic name matches. Changing the expected event type would hide the regression.
+3. Patch transaction publishes Kafka event [KAFKA_EVENT_NOT_FOUND]
+   Fix: The consumer polled the topic but found no event for key `T039976308` (records on the topic belong to other entities). Treat this as a producer defect first: verify that `server/kafkaPublisher.js` publishes `TRANSACTION_PATCHED` for the `TRANSACTION` route after the API call and that the topic name matches. Changing the expected event type would hide the regression.

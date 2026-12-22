@@ -1,0 +1,14 @@
+# Mutation probes against the UNMODIFIED baseline suite (65ba12c), local, live broker
+# command: scripts/run_against_server.sh-equivalent: start mutant server on 3300, ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:3300
+## mutant=delete-keeps-entity :: delete-keeps-entity: DELETE routes answer 200 and publish *_DELETED but leave the entity persisted.
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+verdict: SURVIVED (suite stayed green => coverage hole)
+## mutant=bad-event-timestamp :: bad-event-timestamp: Every Kafka event carries the epoch timestamp 1970-01-01T00:00:00.000Z instead of the publish time.
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+verdict: SURVIVED (suite stayed green => coverage hole)
+## mutant=skip-patch-put-events :: skip-patch-put-events: ACCOUNT PATCH, PORTFOLIO PUT and TRANSACTION PATCH answer 200 but publish nothing.
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+verdict: SURVIVED (suite stayed green => coverage hole)

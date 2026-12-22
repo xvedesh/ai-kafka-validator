@@ -49,12 +49,47 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- Line/branch coverage of src/main (failure analysis + event contract code).
+                     Report: target/site/jacoco/{index.html,jacoco.csv,jacoco.xml}. Skip with -Djacoco.skip=true. -->
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
             </plugin>
         </plugins>
     </build>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- One Jackson line for every module (databind, jsr310 via the reporting plugin, yaml via the schema validator). -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.18.2</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -98,10 +133,18 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- 2.18.x is required by json-schema-validator 1.5.x (nearest-wins would otherwise pick 2.13.0). -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.13.0</version>
+            <version>2.18.2</version>
+        </dependency>
+
+        <!-- Versioned event contracts (JSON Schema draft 2020-12). -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>1.5.6</version>
         </dependency>
 
         <dependency>

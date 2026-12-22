@@ -34,7 +34,7 @@ public final class EntityKafkaEventValidator {
         Assert.assertEquals(message.getEvent().getEventType(), expectedEventType, "Kafka eventType mismatch");
         Assert.assertEquals(message.getEvent().getEntityType(), expectedEntityType, "Kafka entityType mismatch");
         Assert.assertEquals(message.getEvent().getEntityId(), expectedEntityId, "Kafka entityId mismatch");
-        Assert.assertNotNull(message.getEvent().getTimestamp(), "Kafka timestamp should be present");
+        KafkaTimestampAssertions.assertFreshIsoTimestamp(message.getEvent().getTimestamp());
         TestLogger.log("Entity Kafka metadata validation passed");
     }
 

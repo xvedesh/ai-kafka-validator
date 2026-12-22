@@ -1,0 +1,17 @@
+# Mutation probes against the REPAIRED suite (Task 1), local, live broker, server PORT=3300
+# python scripts/quality/mutation_probe.py --mutant <m> --out <dir>; NODE_PATH=server/node_modules PORT=3300 node <dir>/index.js; ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:3300
+# NOTE: Surefire/TestNG collapses same-named Scenario Outline rows; cucumber.json is authoritative for scenario counts.
+## mutant=delete-keeps-entity
+[ERROR] Tests run: 32, Failures: 3, Errors: 0, Skipped: 0
+should not be retrievable after DELETE (GET after delete) expected [404] but found [200]
+verdict: KILLED
+## mutant=bad-event-timestamp
+[ERROR] Tests run: 33, Failures: 17, Errors: 0, Skipped: 0
+Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms 
+verdict: KILLED
+## mutant=skip-patch-put-events
+[ERROR] Tests run: 33, Failures: 3, Errors: 0, Skipped: 0
+Timed out after 10000 ms waiting for Kafka event on topic 'account-events' with key='A514316' and eventType='ACCOUNT_PATCHED'
+Timed out after 10000 ms waiting for Kafka event on topic 'portfolio-events' with key='P134967' and eventType='PORTFOLIO_UPDATED'
+Timed out after 10000 ms waiting for Kafka event on topic 'transaction-events' with key='T039976308' and eventType='TRANSACTION_PATCHED'
+verdict: KILLED

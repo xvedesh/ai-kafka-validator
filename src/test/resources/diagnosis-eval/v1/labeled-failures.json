@@ -1,0 +1,235 @@
+{
+  "labelSetVersion": "1",
+  "createdFor": "diagnosis eval of the Failure Analysis Agent (deterministic rules + keyword retrieval)",
+  "labelingRule": "label = the cause known by construction (mutant, seeded fault, fixture derivation or injected configuration), assigned without running the analyzer; the same author wrote the rules, so this is a regression check, not a generalization estimate",
+  "categories": [
+    "API_ASSERTION_FAILURE",
+    "KAFKA_EVENT_NOT_FOUND",
+    "KAFKA_PAYLOAD_MISMATCH",
+    "EVENT_CONTRACT_VIOLATION",
+    "RELATIONSHIP_VALIDATION_FAILURE",
+    "DELETE_DEPENDENCY_FAILURE",
+    "CONFIGURATION_ERROR",
+    "INFRASTRUCTURE_ERROR",
+    "TEST_DATA_ISSUE",
+    "UNKNOWN"
+  ],
+  "evidenceFormat": "topic/partition@offset for an observed record; topic#key:EVENT_TYPE for a record identified by key and type",
+  "cases": [
+    {
+      "id": "live-mutant-delete-keeps-entity",
+      "provenance": "captured-live: local run of the repaired suite against mutant delete-keeps-entity (error text from the run log; step text from ClientService.feature)",
+      "scenario": "As a User I should be able to retrieve client's data",
+      "step": "Then I send DELETE request to delete created \"account\" data validate data removal",
+      "error": "java.lang.AssertionError: account should not be retrievable after DELETE (GET after delete) expected [404] but found [200]",
+      "label": {
+        "category": "API_ASSERTION_FAILURE",
+        "evidence": []
+      },
+      "expectedSourceFile": "server/index.js"
+    },
+    {
+      "id": "live-mutant-bad-event-timestamp",
+      "provenance": "captured-live: mutant bad-event-timestamp (every event dated 1970-01-01)",
+      "scenario": "Create account publishes Kafka event",
+      "step": "And the consumed entity Kafka metadata for \"account\" should match topic \"account-events\" and event \"ACCOUNT_CREATED\"",
+      "error": "java.lang.AssertionError: Kafka timestamp 1970-01-01T00:00:00Z is older than the freshness window of 300000 ms (now=2026-12-21T14:21:19.867531100Z) expected [false] but found [true]",
+      "label": {
+        "category": "KAFKA_PAYLOAD_MISMATCH",
+        "evidence": []
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js",
+      "notes": "envelope metadata contract broken by the producer; the analyzer has no rule for the freshness assertion added in Task 1"
+    },
+    {
+      "id": "live-mutant-skip-patch-event",
+      "provenance": "captured-live: mutant skip-patch-put-events (ACCOUNT PATCH answers 200, publishes nothing)",
+      "scenario": "Patch account publishes Kafka event",
+      "step": "And I consume the entity Kafka event \"ACCOUNT_PATCHED\" from topic \"account-events\" for \"account\"",
+      "error": "java.lang.AssertionError: Timed out after 10000 ms waiting for Kafka event on topic 'account-events' with key='A514316' and eventType='ACCOUNT_PATCHED'. Inspected records: [key=A280400,eventType=ACCOUNT_CREATED,offset=138, key=A993711,eventType=ACCOUNT_UPDATED,offset=139, key=A516227,eventType=ACCOUNT_DELETED,offset=140, key=A517207,eventType=ACCOUNT_CREATED,offset=141, key=A517207,eventType=ACCOUNT_UPDATED,offset=142, key=A517207,eventType=ACCOUNT_DELETED,offset=143, key=A309699,eventType=ACCOUNT_CREATED,offset=144, key=A017193,eventType=ACCOUNT_CREATED,offset=145, key=A792376,eventType=ACCOUNT_CREATED,offset=146]",
+      "label": {
+        "category": "KAFKA_EVENT_NOT_FOUND",
+        "evidence": [
+          "account-events#A514316:ACCOUNT_PATCHED"
+        ]
+      },
+      "expectedSourceFile": "server/index.js"
+    },
+    {
+      "id": "live-stale-event-before-fix",
+      "provenance": "captured-live: ConsumerFreshnessIT against the baseline consumer (stale record matched)",
+      "scenario": "assertNoEntityEvent ignores a stale record",
+      "step": "assertNoEntityEvent(account-events, key, ACCOUNT_UPDATED)",
+      "error": "java.lang.AssertionError: Unexpected Kafka event found on topic 'account-events' with key='A-stale-8bd29b4c-5b2b-4052-a9f4-e81af47c4906' and eventType='ACCOUNT_UPDATED'",
+      "label": {
+        "category": "TEST_DATA_ISSUE",
+        "evidence": [
+          "account-events#A-stale-8bd29b4c-5b2b-4052-a9f4-e81af47c4906:ACCOUNT_UPDATED"
+        ]
+      },
+      "expectedSourceFile": "src/test/java/com/kafka/EntityKafkaEventConsumer.java"
+    },
+    {
+      "id": "live-seeded-schema-drift",
+      "provenance": "captured-live: @EventContract scenario against the server started with --seeded-fault=transaction-amount-as-string",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: SCHEMA_VIOLATION on event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected (2 finding(s) for SCHEMA_VIOLATION; also HTTP_EVENT_MISMATCH) traceId=28030ec3998cc838bdcc4f8fb7359027\n  - SCHEMA_VIOLATION event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - SCHEMA_VIOLATION event=transaction-events/0@3 eventId=a0f7f0a3-d26b-410b-985d-4ae01217e558 pointer=/payload/amount expected=integer actual=string - event-contracts/v1/transaction-event.schema.json: /payload/amount: string found, integer expected\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@2 eventId=09cd1a6b-a659-47de-8450-7f678c1a542d pointer=/payload/amount expected=integer 25604 actual=string \"25604\" - event payload differs from the HTTP 201 response body of POST /transactions\n  - HTTP_EVENT_MISMATCH event=transaction-events/0@3 eventId=a0f7f0a3-d26b-410b-985d-4ae01217e558 pointer=/payload/amount expected=integer 43220 actual=string \"43220\" - event payload differs from the HTTP 200 response body of PATCH /transactions/T7843696750\n  replay: ReplayGate target/event-contract/live/chain-28030ec3998cc838bdcc4f8fb7359027.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "SCHEMA_VIOLATION",
+        "evidence": [
+          "transaction-events/0@2"
+        ]
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js"
+    },
+    {
+      "id": "live-wrong-bootstrap",
+      "provenance": "captured-live: @EventContract scenario with -DkafkaBootstrapServers=localhost:9093 (nothing listening)",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "And I start an event contract capture for the client, account and transaction topics",
+      "error": "java.lang.AssertionError: Kafka consumer could not discover partitions for topic 'client-events' within 10000 ms. Last metadata error: Timeout expired while fetching topic metadata",
+      "label": {
+        "category": "CONFIGURATION_ERROR",
+        "evidence": []
+      },
+      "expectedSourceFile": "config.properties"
+    },
+    {
+      "id": "live-api-down",
+      "provenance": "captured-live: @EventContract scenario with -DbaseURI=http://localhost:3399 (no server)",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Given I send POST request to get Authorization Token",
+      "error": "java.net.ConnectException: Connection refused: connect",
+      "label": {
+        "category": "INFRASTRUCTURE_ERROR",
+        "evidence": []
+      }
+    },
+    {
+      "id": "replay-missing-event",
+      "provenance": "offline-replay: ReplayGate output for contract-replay/v1/missing-event.json, wrapped as the live step reports it",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: MISSING_EVENT on event=transaction-events#T2395829802:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T2395829802 succeeded but no unclaimed TRANSACTION_PATCHED for key T2395829802 was consumed from transaction-events (1 finding(s) for MISSING_EVENT) traceId=9396a659fb83f1e487329fe1192c814e\n  - MISSING_EVENT event=transaction-events#T2395829802:TRANSACTION_PATCHED expected=TRANSACTION_PATCHED actual=not consumed - HTTP 200 PATCH /transactions/T2395829802 succeeded but no unclaimed TRANSACTION_PATCHED for key T2395829802 was consumed from transaction-events\n  replay: ReplayGate src/test/resources/contract-replay/v1/missing-event.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "MISSING_EVENT",
+        "evidence": [
+          "transaction-events#T2395829802:TRANSACTION_PATCHED"
+        ]
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js"
+    },
+    {
+      "id": "replay-out-of-order-same-key",
+      "provenance": "offline-replay: ReplayGate output for contract-replay/v1/out-of-order-same-key.json, wrapped as the live step reports it",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: OUT_OF_ORDER_PER_KEY on event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/eventType expected=first event for key T2395829802 actual=TRANSACTION_CREATED after TRANSACTION_PATCHED at transaction-events/0@0 - lifecycle order broken within the key's partition (2 finding(s) for OUT_OF_ORDER_PER_KEY) traceId=9396a659fb83f1e487329fe1192c814e\n  - OUT_OF_ORDER_PER_KEY event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/eventType expected=first event for key T2395829802 actual=TRANSACTION_CREATED after TRANSACTION_PATCHED at transaction-events/0@0 - lifecycle order broken within the key's partition\n  - OUT_OF_ORDER_PER_KEY event=transaction-events/0@1 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/timestamp expected=>= 2026-12-21T15:31:10.745Z (transaction-events/0@0) actual=2026-12-21T15:31:10.719Z - timestamps for one key must not go backwards in offset order\n  replay: ReplayGate src/test/resources/contract-replay/v1/out-of-order-same-key.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "OUT_OF_ORDER_PER_KEY",
+        "evidence": [
+          "transaction-events/0@1"
+        ]
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js"
+    },
+    {
+      "id": "replay-duplicate-conflict",
+      "provenance": "offline-replay: ReplayGate output for contract-replay/v1/duplicate-conflict.json, wrapped as the live step reports it",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: DUPLICATE_CONFLICT on event=transaction-events/0@2 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/amount expected=integer 30737 actual=integer 30738 - eventId already used by transaction-events/0@0 for different content (1 finding(s) for DUPLICATE_CONFLICT) traceId=9396a659fb83f1e487329fe1192c814e\n  - DUPLICATE_CONFLICT event=transaction-events/0@2 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/amount expected=integer 30737 actual=integer 30738 - eventId already used by transaction-events/0@0 for different content\n  replay: ReplayGate src/test/resources/contract-replay/v1/duplicate-conflict.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "DUPLICATE_CONFLICT",
+        "evidence": [
+          "transaction-events/0@2"
+        ]
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js"
+    },
+    {
+      "id": "replay-trace-context-broken",
+      "provenance": "offline-replay: ReplayGate output for contract-replay/v1/trace-context-broken.json, wrapped as the live step reports it",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: TRACE_CONTEXT_BROKEN on event=account-events/0@0 eventId=8db48585-cf0d-4020-b77a-51872b2f97a2 pointer=header:traceparent expected=9396a659fb83f1e487329fe1192c814e actual=missing - Kafka record does not carry the HTTP request's trace (1 finding(s) for TRACE_CONTEXT_BROKEN) traceId=9396a659fb83f1e487329fe1192c814e\n  - TRACE_CONTEXT_BROKEN event=account-events/0@0 eventId=8db48585-cf0d-4020-b77a-51872b2f97a2 pointer=header:traceparent expected=9396a659fb83f1e487329fe1192c814e actual=missing - Kafka record does not carry the HTTP request's trace\n  replay: ReplayGate src/test/resources/contract-replay/v1/trace-context-broken.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "TRACE_CONTEXT_BROKEN",
+        "evidence": [
+          "account-events/0@0"
+        ]
+      },
+      "expectedSourceFile": "server/kafkaPublisher.js"
+    },
+    {
+      "id": "replay-chain-link-broken",
+      "provenance": "offline-replay: ReplayGate output for contract-replay/v1/chain-link-broken.json, wrapped as the live step reports it",
+      "scenario": "Client account transaction chain satisfies event contract v1 with W3C trace context",
+      "step": "Then the captured chain should satisfy event contract v1",
+      "error": "java.lang.AssertionError: EVENT CONTRACT FAILED: CHAIN_LINK_BROKEN on event=transaction-events/0@0 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_CREATED does not reference the chain's currency (2 finding(s) for CHAIN_LINK_BROKEN) traceId=9396a659fb83f1e487329fe1192c814e\n  - CHAIN_LINK_BROKEN event=transaction-events/0@0 eventId=48f37d95-5ddc-43bd-bb03-3b966d4fede2 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_CREATED does not reference the chain's currency\n  - CHAIN_LINK_BROKEN event=transaction-events/0@1 eventId=40095079-90ee-47e7-9a98-277b3279af01 pointer=/payload/currency expected=USD actual=EUR - TRANSACTION_PATCHED does not reference the chain's currency\n  replay: ReplayGate src/test/resources/contract-replay/v1/chain-link-broken.json",
+      "label": {
+        "category": "EVENT_CONTRACT_VIOLATION",
+        "contractReason": "CHAIN_LINK_BROKEN",
+        "evidence": [
+          "transaction-events/0@0"
+        ]
+      },
+      "expectedSourceFile": "server/index.js"
+    },
+    {
+      "id": "synthetic-negative-step-leakage",
+      "provenance": "synthetic: real assertion format from BusinessValidationStepDefs; outcome constructed (backend accepted an invalid account)",
+      "scenario": "Create account with non-existing clientId should fail",
+      "step": "Then the API error response for \"account\" should be 400 and contain \"Client not found for clientId=\"",
+      "error": "java.lang.AssertionError: Unexpected HTTP status code expected [400] but found [201]",
+      "label": {
+        "category": "API_ASSERTION_FAILURE",
+        "evidence": []
+      },
+      "expectedSourceFile": "server/index.js"
+    },
+    {
+      "id": "synthetic-payload-mismatch",
+      "provenance": "synthetic: real assertion message from EntityKafkaEventValidator.validatePayload",
+      "scenario": "Update transaction publishes Kafka event",
+      "step": "And the consumed entity Kafka payload for \"transaction\" should match the latest API response",
+      "error": "java.lang.AssertionError: Kafka payload should match API response body expected [true] but found [false]",
+      "label": {
+        "category": "KAFKA_PAYLOAD_MISMATCH",
+        "evidence": []
+      },
+      "expectedSourceFile": "src/test/java/com/kafka/EntityKafkaEventValidator.java"
+    },
+    {
+      "id": "synthetic-delete-dependency-fallback",
+      "provenance": "synthetic: negative delete step whose error is not decisive; the step names the business rule",
+      "scenario": "Delete client with existing accounts should fail",
+      "step": "Then the API error response for \"client\" should be 409 and contain \"Cannot delete client with existing accounts\"",
+      "error": "java.lang.AssertionError: Response body was empty",
+      "label": {
+        "category": "DELETE_DEPENDENCY_FAILURE",
+        "evidence": []
+      },
+      "expectedSourceFile": "server/index.js"
+    },
+    {
+      "id": "synthetic-hidden-relationship-cause",
+      "provenance": "synthetic (hard): positive create expected 201, backend enforced a relationship rule; only the status assertion reaches the analyzer",
+      "scenario": "Create client account and transaction with full Kafka validation",
+      "step": "Then the API response status code for \"account\" should be 201",
+      "error": "java.lang.AssertionError: Unexpected HTTP status code expected [201] but found [400]",
+      "label": {
+        "category": "RELATIONSHIP_VALIDATION_FAILURE",
+        "evidence": []
+      },
+      "expectedSourceFile": "server/index.js",
+      "notes": "the true cause is only visible in the response attachment, not in the assertion text"
+    }
+  ]
+}

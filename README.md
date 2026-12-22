@@ -115,6 +115,13 @@ Manual PowerShell command:
 .\mvnw.cmd -q exec:java --% -Dexec.mainClass=com.analysis.failure.FailureAnalysisAgent
 ```
 
+What decides what:
+
+- the failure **category** comes from deterministic rules in `FailureAnalyzer` (error message first, scenario/step wording only as a fallback); event contract failures get `EVENT_CONTRACT_VIOLATION` with the named contract reason and the cited event references (`topic/partition@offset`)
+- fix proposals come from `FixProposer` (rules); a test edit is only proposed from same-key evidence, and contract violations are never "fixed" by editing the test
+- the optional LLM summary is free text on top, built from keyword retrieval over the repository; it never changes the category
+- **live model calls are opt-in**: the summary runs only with `-Dfailure.llm.enabled=true` (or `FAILURE_LLM_ENABLED=true`) plus a key and model. Without the opt-in the key is not even read. CI never opts in.
+
 
 ## Key Capabilities
 
@@ -130,6 +137,9 @@ Manual PowerShell command:
 - HTML, JSON, Pretty Cucumber, and Surefire reports
 - automatic and manual failure analysis through the Failure Analysis Agent
 - AI-powered guidance through two built-in agents: the Setup / Troubleshooting Agent and the Failure Analysis Agent
+- versioned event contracts (JSON Schema 2020-12) for the client -> account -> transaction chain, verified live against the broker and replayed offline from stored captures ([Event contract replay](#event-contract-replay-and-trace-evaluation))
+- W3C trace context from the HTTP request through the server span and the Kafka header, recorded as span-shaped JSON with OpenTelemetry semconv v1.30.0 attribute names (not the OTel SDK); the consumer span is recorded by the test's own capture consumer
+- a labeled diagnosis eval that scores the Failure Analysis Agent against keyword baselines and ablations, offline
 
 ## Quick Start
 
@@ -329,6 +339,99 @@ Relevant Kafka support code:
 - [src/test/java/com/kafka/KafkaEventValidator.java](src/test/java/com/kafka/KafkaEventValidator.java)
 - [src/test/java/com/kafka/EntityKafkaEventValidator.java](src/test/java/com/kafka/EntityKafkaEventValidator.java)
 
+## Event Contract Replay and Trace Evaluation
+
+`@EventContract` (`src/test/resources/features/EventContractE2E.feature`) runs a real chain through the API and the
+local broker: POST client, POST account, POST transaction, PATCH transaction amount. Every request carries a W3C
+`traceparent`. The step captures every record for the chain's keys, fetches the server spans, and evaluates the
+unmasked chain with `com.contract.ChainContractEvaluator`. The capture is stored in replay format under
+`target/event-contract/live/` with client personal fields masked; the step requires the masked copy to give the same
+verdict signature and records that signature, so the offline `ReplayGate` reproduces the live verdict without broker
+or server (`ContractReplayTest` checks this for the two live-recorded fixtures).
+
+**Contract v1** (`src/main/resources/event-contracts/v1/{client,account,transaction}-event.schema.json`):
+envelope `eventId` (uuid), `schemaVersion` `1.x`, `eventType`, `entityType`, entity id, `timestamp` (date-time),
+optional `correlationId` (= trace id), and a typed payload (`amount` integer > 0, `currency` `^[A-Z]{3}$`, dates, ids).
+Unknown fields are allowed (tolerant reader): the producer added `eventId`, `schemaVersion` and `correlationId`
+without breaking the existing consumers, and the 33 existing scenarios pass unchanged.
+
+**Declared semantics** checked on top of the schema:
+
+| Rule | Verdict when broken |
+|---|---|
+| at-least-once delivery: identical redelivery (same `eventId`, same content, same partition) is deduplicated | passes as `DUPLICATE_DELIVERY_TOLERATED` |
+| same `eventId` with different content, or on another partition | `DUPLICATE_CONFLICT` |
+| each HTTP 2xx write claims exactly one event of its promised type for its key (one-to-one; one event cannot satisfy two writes) | `MISSING_EVENT` |
+| every event for a chain key is claimed by a write (no unsolicited or second event, even with a new `eventId`) | `UNEXPECTED_EVENT` |
+| event payload equals the HTTP response; event timestamp lies inside the handling SERVER span +/- 5 s; rejected writes publish nothing | `HTTP_EVENT_MISMATCH` |
+| order is guaranteed per key within a partition only (lifecycle and timestamps); cross-key order is not asserted | `OUT_OF_ORDER_PER_KEY` |
+| account and transaction reference the chain; transaction currency = account currency | `CHAIN_LINK_BROKEN` |
+| one complete chain per 2xx write: lowercase W3C `traceparent` -> SERVER span (the one `traceresponse` names) -> PRODUCER span (Kafka `traceparent` header) -> CONSUMER span, every span in the request's trace; `correlationId` = trace id; a capture without spans fails | `TRACE_CONTEXT_BROKEN` |
+| record does not match its schema | `SCHEMA_VIOLATION` (highest priority) |
+
+**Tracing, honestly stated:** this is W3C Trace Context propagation with span-shaped JSON records whose attribute
+names follow OpenTelemetry semantic conventions **v1.30.0** (`messaging.system`, `messaging.operation.type`,
+`messaging.destination.name`, `messaging.kafka.message.key`, `messaging.kafka.offset`, `messaging.message.id`, ...).
+It is OTel-compatible metadata, not the OpenTelemetry SDK, and nothing is exported to a collector. The SERVER and
+PRODUCER spans come from the mock API; the CLIENT spans and the CONSUMER span are written by the test itself (the
+test's capture consumer derives the CONSUMER span from the header it has just read), so the CONSUMER span shows that the
+header was readable at consume time, not that an independent service continued the trace. Spans carry ids,
+routes, status codes and Kafka coordinates only; payloads and the Authorization header are never recorded, and the
+live step fails with `TRACE PRIVACY VIOLATION` if a span attribute contains request data. The server exposes the
+spans of one trace at `GET /__traces/{traceId}` (authenticated) and answers every request with a `traceresponse` header.
+
+Version note: v1.30.0 is pinned because it is a tagged release whose Kafka page was read for this work. Messaging
+conventions are still Development status, and later releases rename `messaging.system` to `messaging.system.name` and
+`messaging.kafka.*` to `kafka.*` (`kafka.message.key`, `kafka.offset`). The evaluator links spans by trace/span ids and
+reads only `messaging.destination.name` and `messaging.message.id`, which keep their names, so moving to a newer
+release changes the emitters (`server/tracing.js`, `server/kafkaPublisher.js`, `ChainEventCapture`) and the recorded
+fixtures, not the contract rules.
+
+Commands (broker from `docker-compose.kafka.yml`, mock API on any port, e.g. `PORT=3300 npm start` in `server/`):
+
+```bash
+# live chain against the real broker (part of the normal suite)
+./mvnw test -Dtestng.suite.file=testng.xml -Dcucumber.filter.tags=@EventContract -DbaseURI=http://localhost:3300
+
+# offline replay: one capture, or every fixture against its label
+./mvnw -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args=target/event-contract/live/chain-<traceId>.json
+./mvnw -q compile exec:java -Dexec.mainClass=com.contract.ReplayGate -Dexec.args="--check-labels src/test/resources/contract-replay/v1"
+
+# seeded failure (separate from the normal suite): exits 0 only if every lane failed with SCHEMA_VIOLATION /payload/amount
+scripts/seeded-failure/schema-drift.sh          # offline replay of the recorded seeded capture
+scripts/seeded-failure/schema-drift.sh --live   # plus seeded server (npm run start:seeded-schema-drift) + broker
+
+# diagnosis eval (deterministic, no model call)
+./mvnw -q compile exec:java -Dexec.mainClass=com.analysis.eval.DiagnosisEval
+```
+
+Replay fixtures (`src/test/resources/contract-replay/v1/`, 14): `clean-chain` and `schema-drift` were recorded live;
+`missing-event`, `duplicate-delivery`, `out-of-order-same-key`, `cross-key-interleaving`, `duplicate-conflict`,
+`trace-context-broken`, `chain-link-broken`, `unexpected-event`, `unsolicited-delete`, `two-writes-one-event`,
+`timestamp-out-of-window` and `spans-missing` are declared edits of the clean capture
+(`scripts/contract/derive_replay_fixtures.py`). Each fixture states its domain semantics and its expected verdict;
+the evaluator never receives the label, and `--check-labels` fails when a label disagrees with the verdict. Client
+personal fields are masked in every stored capture with a per-capture salted HMAC (salt not stored), which keeps
+equality inside the capture, so a conflict in a personal field still fails after masking.
+
+The diagnosis eval (`src/test/resources/diagnosis-eval/v1/labeled-failures.json`, n=16: 7 captured live,
+5 offline replay, 4 synthetic) is described in [docs/demo/DEMO.md](docs/demo/DEMO.md).
+
+## Quality Lanes
+
+| Lane | Command | Needs |
+|---|---|---|
+| Offline unit (validators, contract v1, replay fixtures, analyzer, diagnosis eval) | `./mvnw test -Dtestng.suite.file=testng-unit.xml` | JDK 17 |
+| Kafka utility integration (consumer freshness) | `./mvnw test -Dtestng.suite.file=testng-kafka-it.xml` | broker |
+| Full E2E incl. `@EventContract` | `./mvnw test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:<port>` | broker + mock API |
+| Seeded schema drift | `scripts/seeded-failure/schema-drift.sh [--live]` | JDK (+ broker, Node for `--live`) |
+| Python setup-agent tools | `cd agent && python -m unittest discover -s tests -v` | Python 3 |
+| Coverage | JaCoCo report at `target/site/jacoco/` after any Maven test run (`-Djacoco.skip=true` to skip) | |
+
+CI: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs an `offline` job and a `kafka-e2e` job (compose broker
+with `--wait`, mock API on port 3300 with a bounded health poll, the seeded lane on 3301). The audit behind these
+lanes is in [docs/quality/coverage-audit.md](docs/quality/coverage-audit.md).
+
 ## Project Structure
 
 ```text
@@ -419,6 +522,17 @@ Key runtime environment variables used by the server and Docker:
 - `KAFKA_PORTFOLIO_EVENTS_TOPIC`
 - `KAFKA_TRANSACTION_EVENTS_TOPIC`
 - `BASE_URI`
+- `PORT` - mock API listen port (default `3000`; pass the same value to the tests with `-DbaseURI=http://localhost:<port>`)
+
+Additional optional settings (JVM property / environment variable):
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `kafkaEventMaxAgeMs` / `KAFKA_EVENT_MAX_AGE_MS` | `300000` | freshness window for event timestamps |
+| `kafkaConsumerStartPosition` / `KAFKA_CONSUMER_START_POSITION` | `end` | scenario consumers start at the end offsets (only events published by the scenario count); `beginning` restores the old behaviour |
+| `failure.llm.enabled` / `FAILURE_LLM_ENABLED` | `false` | opt-in for the live LLM failure summary |
+| `AI_KAFKA_VALIDATOR_BASE_URI` | `http://localhost:3000` | base URI the setup agent uses in the commands it suggests |
+| `SEEDED_EVENT_FAULT` / `--seeded-fault=` | unset | **test-only** fault injection for the seeded-failure lane; never set by `npm start`, Docker or the normal suite |
 
 ## Test Data / Seed Reset
 

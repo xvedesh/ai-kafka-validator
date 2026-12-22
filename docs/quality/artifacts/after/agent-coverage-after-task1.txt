@@ -1,0 +1,12 @@
+Name                          Stmts   Miss Branch BrPart  Cover
+---------------------------------------------------------------
+core\framework_knowledge.py      60     12     26      5    73%
+core\memory.py                   39      9     10      2    69%
+main.py                         231    231     84      0     0%
+tools\filesystem.py             163     48     80      6    70%
+tools\shell.py                   33     10     12      2    73%
+---------------------------------------------------------------
+TOTAL                           526    310    212     15    41%
+Ran 8 tests in 0.038s
+
+OK

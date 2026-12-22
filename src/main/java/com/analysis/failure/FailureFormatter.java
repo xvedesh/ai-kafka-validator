@@ -41,6 +41,12 @@ public final class FailureFormatter {
             markdown.append("- Failed step: `").append(analysis.getEvidence().getFullFailedStep().trim()).append("`").append(System.lineSeparator());
             markdown.append("- Failure category: `").append(analysis.getCategory()).append("`").append(System.lineSeparator());
             markdown.append("- Likely layer: `").append(analysis.getLikelyLayer()).append("`").append(System.lineSeparator());
+            if (analysis.getContractReason() != null) {
+                markdown.append("- Contract reason: `").append(analysis.getContractReason()).append("`").append(System.lineSeparator());
+            }
+            if (!analysis.getCitedEvents().isEmpty()) {
+                markdown.append("- Cited events: `").append(String.join("`, `", analysis.getCitedEvents())).append("`").append(System.lineSeparator());
+            }
             markdown.append("- Short explanation: ").append(analysis.getShortExplanation()).append(System.lineSeparator()).append(System.lineSeparator());
 
             markdown.append("### 2. What Happened").append(System.lineSeparator());

@@ -1,0 +1,11 @@
+# FixProposer regression: before fix (local, offline unit suite)
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.593 s <<< FAILURE! - in TestSuite
+[ERROR]   FailureAgentSupportTest.fixProposerNeverWeakensTheTestFromAnotherEntitysEvent:89 must not propose editing the expected event type: The step expects event type `ACCOUNT_PATCHED` but the server published `ACCOUNT_CREATED`. Update the feature file step to use the correct event type. expected [false] but found [true]
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+# Real run that exposed it (manual FailureAnalysisAgent on mutant skip-patch-put-events output):
+---------------------------------------------
+1. Patch account publishes Kafka event [KAFKA_EVENT_NOT_FOUND]
+   Fix: The step expects event type `ACCOUNT_PATCHED` but the server published `ACCOUNT_CREATED`. Update the feature file step to use the correct event type.
+   Edit: src/test/resources/features/AccountKafkaE2E.feature:37
+     current:  "ACCOUNT_PATCHED"
+     proposed: "ACCOUNT_CREATED"

@@ -1,0 +1,4 @@
+2026-12-21 06:15:58 [AI-KAFKA-VALIDATOR][TEST] Kafka consumer assigned partitions [client-events-0] for topic client-events starting at end offsets [0@82]
+2026-12-21 06:16:02 [AI-KAFKA-VALIDATOR][TEST] Kafka consumer assigned partitions [transaction-events-0] for topic transaction-events starting at end offsets [0@66]
+2026-12-21 06:16:05 [AI-KAFKA-VALIDATOR][TEST] Kafka consumer assigned partitions [account-events-0] for topic account-events starting at end offsets [0@71]
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.827 s - in TestSuite

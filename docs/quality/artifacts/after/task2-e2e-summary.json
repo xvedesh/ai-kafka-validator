@@ -1,0 +1,204 @@
+{
+  "label": "after-task2-e2e-local-live-broker",
+  "notes": [
+    "Local Windows 11, JDK 17.0.11 (JBR), Node 24.13, Kafka confluentinc/cp-kafka:7.6.1 via docker-compose.kafka.yml, server from repo with PORT=3300, OPENAI_API_KEY removed from the process environment. Final run after the independent review fixes.",
+    "command: ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:3300 -DkafkaBootstrapServers=localhost:9092"
+  ],
+  "cucumber": {
+    "source": "<outside-repo>/lanes/r2-e2e/cucumber.json",
+    "scenarios": {
+      "passed": 34
+    },
+    "scenariosTotal": 34,
+    "steps": {
+      "passed": 239
+    },
+    "perFeature": {
+      "file:src/test/resources/features/AccountKafkaE2E.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/ClientKafkaE2E.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/ClientService.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/CrossEntityBusinessFlow.feature": {
+        "passed": 1
+      },
+      "file:src/test/resources/features/EventContractE2E.feature": {
+        "passed": 1
+      },
+      "file:src/test/resources/features/NegativeValidationE2E.feature": {
+        "passed": 12
+      },
+      "file:src/test/resources/features/PortfolioKafkaE2E.feature": {
+        "passed": 4
+      },
+      "file:src/test/resources/features/TransactionKafkaE2E.feature": {
+        "passed": 4
+      }
+    },
+    "failedScenarios": []
+  },
+  "testng": {
+    "source": "<outside-repo>/lanes/r2-e2e/testng-results.xml",
+    "counts": {
+      "total": 34,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "ignored": 0
+    },
+    "perClass": {
+      "com.runners.CukesRunner": {
+        "PASS": 34
+      }
+    },
+    "failures": []
+  },
+  "jacoco": {
+    "main": {
+      "source": "<outside-repo>/lanes/r2-e2e/jacoco-main.csv",
+      "excludedClasses": 0,
+      "excludePattern": null,
+      "total": {
+        "linesCovered": 572,
+        "linesTotal": 2104,
+        "linePct": 27.2,
+        "branchesCovered": 232,
+        "branchesTotal": 1214,
+        "branchPct": 19.1
+      },
+      "perPackage": {
+        "com.analysis.ai": {
+          "linesCovered": 48,
+          "linesTotal": 123,
+          "linePct": 39.0,
+          "branchesCovered": 16,
+          "branchesTotal": 72,
+          "branchPct": 22.2
+        },
+        "com.analysis.ai.rag": {
+          "linesCovered": 0,
+          "linesTotal": 171,
+          "linePct": 0.0,
+          "branchesCovered": 0,
+          "branchesTotal": 122,
+          "branchPct": 0.0
+        },
+        "com.analysis.eval": {
+          "linesCovered": 0,
+          "linesTotal": 208,
+          "linePct": 0.0,
+          "branchesCovered": 0,
+          "branchesTotal": 74,
+          "branchPct": 0.0
+        },
+        "com.analysis.failure": {
+          "linesCovered": 138,
+          "linesTotal": 900,
+          "linePct": 15.3,
+          "branchesCovered": 28,
+          "branchesTotal": 475,
+          "branchPct": 5.9
+        },
+        "com.analysis.failure.model": {
+          "linesCovered": 0,
+          "linesTotal": 81,
+          "linePct": 0.0,
+          "branchesCovered": 0,
+          "branchesTotal": 8,
+          "branchPct": 0.0
+        },
+        "com.contract": {
+          "linesCovered": 386,
+          "linesTotal": 621,
+          "linePct": 62.2,
+          "branchesCovered": 188,
+          "branchesTotal": 463,
+          "branchPct": 40.6
+        }
+      }
+    },
+    "test-scope": {
+      "source": "<outside-repo>/lanes/r2-e2e/jacoco-test-scope.csv",
+      "excludedClasses": 13,
+      "excludePattern": "(Test|IT)$|^com\\.kafka\\.it\\.|^com\\.analysis\\.|^com\\.contract\\.[A-Za-z]+Test$",
+      "total": {
+        "linesCovered": 1469,
+        "linesTotal": 1581,
+        "linePct": 92.9,
+        "branchesCovered": 117,
+        "branchesTotal": 184,
+        "branchPct": 63.6
+      },
+      "perPackage": {
+        "com.api": {
+          "linesCovered": 447,
+          "linesTotal": 464,
+          "linePct": 96.3,
+          "branchesCovered": 38,
+          "branchesTotal": 46,
+          "branchPct": 82.6
+        },
+        "com.contract.live": {
+          "linesCovered": 82,
+          "linesTotal": 90,
+          "linePct": 91.1,
+          "branchesCovered": 20,
+          "branchesTotal": 28,
+          "branchPct": 71.4
+        },
+        "com.interfaces": {
+          "linesCovered": 1,
+          "linesTotal": 4,
+          "linePct": 25.0,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.kafka": {
+          "linesCovered": 403,
+          "linesTotal": 451,
+          "linePct": 89.4,
+          "branchesCovered": 44,
+          "branchesTotal": 84,
+          "branchPct": 52.4
+        },
+        "com.pojo": {
+          "linesCovered": 131,
+          "linesTotal": 146,
+          "linePct": 89.7,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.runners": {
+          "linesCovered": 2,
+          "linesTotal": 4,
+          "linePct": 50.0,
+          "branchesCovered": 0,
+          "branchesTotal": 0,
+          "branchPct": null
+        },
+        "com.step_defs": {
+          "linesCovered": 377,
+          "linesTotal": 394,
+          "linePct": 95.7,
+          "branchesCovered": 13,
+          "branchesTotal": 22,
+          "branchPct": 59.1
+        },
+        "com.utils": {
+          "linesCovered": 26,
+          "linesTotal": 28,
+          "linePct": 92.9,
+          "branchesCovered": 2,
+          "branchesTotal": 4,
+          "branchPct": 50.0
+        }
+      }
+    }
+  }
+}

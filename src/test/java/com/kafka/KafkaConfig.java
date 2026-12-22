@@ -41,6 +41,22 @@ public final class KafkaConfig {
         return Long.parseLong(resolve("kafkaPollIntervalMs", "KAFKA_POLL_INTERVAL_MS"));
     }
 
+    /** Maximum accepted age of a consumed event's envelope timestamp (default 5 minutes). */
+    public static long getEventMaxAgeMs() {
+        String value = resolve("kafkaEventMaxAgeMs", "KAFKA_EVENT_MAX_AGE_MS");
+        return value == null || value.isBlank() ? 300_000L : Long.parseLong(value.trim());
+    }
+
+    /**
+     * Where a scenario consumer starts reading: {@code end} (default) only considers events published
+     * after the consumer was started, so events left in the topic by earlier runs can never satisfy
+     * an assertion. {@code beginning} restores the original replay-from-offset-0 behaviour.
+     */
+    public static String getConsumerStartPosition() {
+        String value = resolve("kafkaConsumerStartPosition", "KAFKA_CONSUMER_START_POSITION");
+        return value == null || value.isBlank() ? "end" : value.trim().toLowerCase();
+    }
+
     private static String resolve(String propertyKey, String envKey) {
         return Optional.ofNullable(System.getProperty(propertyKey))
                 .orElseGet(() -> Optional.ofNullable(System.getenv(envKey))

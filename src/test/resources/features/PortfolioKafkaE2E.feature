@@ -14,6 +14,19 @@ Feature: Portfolio API to Kafka event validation
 
   @Kafka
   @KafkaPortfolioData
+  @KafkaUpdatePortfolio
+  Scenario: Update portfolio publishes Kafka event
+    Given I send POST request to get Authorization Token
+    And I create a new "portfolio" via API
+    And I start Kafka consumer for entity topic "portfolio-events"
+    When I update the current "portfolio" via PUT
+    Then the API response status code for "portfolio" should be 200
+    And I consume the entity Kafka event "PORTFOLIO_UPDATED" from topic "portfolio-events" for "portfolio"
+    And the consumed entity Kafka metadata for "portfolio" should match topic "portfolio-events" and event "PORTFOLIO_UPDATED"
+    And the consumed entity Kafka payload for "portfolio" should match the latest API response
+
+  @Kafka
+  @KafkaPortfolioData
   @KafkaPatchPortfolio
   Scenario: Patch portfolio publishes Kafka event
     Given I send POST request to get Authorization Token

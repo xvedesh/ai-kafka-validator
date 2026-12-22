@@ -22,19 +22,35 @@ public class FixProposer {
     private static final Pattern STEP_EVENT_TYPE_PATTERN =
             Pattern.compile("\"([A-Z0-9_]+)\"");
 
-    private static final Pattern ERROR_OBSERVED_EVENT_TYPE_PATTERN =
-            Pattern.compile("eventType=([A-Z0-9_]+)");
-
     private static final Pattern ERROR_EXPECTED_KEY_PATTERN =
             Pattern.compile("key='([^']+)'");
+
+    private static final Pattern INSPECTED_RECORD_PATTERN =
+            Pattern.compile("key=([^,\\]\\s]+),eventType=([A-Z0-9_]+)");
 
     public List<FixProposal> propose(FailureCategory category, FailureEvidence evidence) {
         return switch (category) {
             case KAFKA_EVENT_NOT_FOUND -> proposeKafkaEventNotFound(evidence);
             case CONFIGURATION_ERROR -> proposeConfigurationError(evidence);
             case INFRASTRUCTURE_ERROR -> proposeInfrastructureError();
+            case EVENT_CONTRACT_VIOLATION -> proposeContractViolation(evidence);
             default -> List.of();
         };
+    }
+
+    private List<FixProposal> proposeContractViolation(FailureEvidence evidence) {
+        String error = evidence.getErrorMessage();
+        String reason = EventEvidenceExtractor.contractReason(error);
+        List<String> cited = EventEvidenceExtractor.citedEvents(error);
+        String capture = EventEvidenceExtractor.replayCapture(error);
+        return List.of(new FixProposal(
+                "Event contract v1 reports `" + (reason == null ? "a violation" : reason) + "`"
+                        + (cited.isEmpty() ? "" : " at `" + cited.get(0) + "`")
+                        + ". Treat it as a producer change first (`server/kafkaPublisher.js`, `server/index.js`); do not relax "
+                        + "`src/main/resources/event-contracts/v1/` or the test to make it pass. If the change is intended, publish it "
+                        + "as a new contract version instead. Reproduce offline: `./mvnw -q exec:java -Dexec.mainClass=com.contract.ReplayGate "
+                        + "-Dexec.args=" + (capture == null ? "<capture.json>" : capture) + "`.",
+                null, null, null, null));
     }
 
     private List<FixProposal> proposeKafkaEventNotFound(FailureEvidence evidence) {
@@ -50,7 +66,7 @@ public class FixProposer {
 
         // If the expected event type appears verbatim in inspected records the
         // event type is correct — the problem is elsewhere (topic, key, timeout).
-        if (errorMessage.contains("eventType=" + expectedEventType)) {
+        if (inspectedEventTypes(errorMessage).contains(expectedEventType)) {
             proposals.add(new FixProposal(
                     "The consumer polled the correct topic and found an event matching `" + expectedEventType
                             + "`, but the business key did not match. "
@@ -63,11 +79,13 @@ public class FixProposer {
         // No matching event type in the records — look for what the server actually published.
         String entityPrefix = entityPrefixOf(expectedEventType);
         String actionSuffix = actionSuffixOf(expectedEventType);
-        String candidateEventType = findCandidateObservedEventType(
-                errorMessage, entityPrefix, actionSuffix, expectedEventType);
-
         String featurePath = featureRelativePath(evidence.getFeatureUri());
         int failedLine = evidence.getFailedStepLine();
+        String expectedKey = extractExpectedKey(errorMessage);
+        // Only events for the same business key are evidence about this entity. Event types seen on
+        // other keys (for example entities created by parallel scenarios) must never drive a test edit.
+        String candidateEventType = findCandidateObservedEventType(
+                errorMessage, entityPrefix, actionSuffix, expectedEventType, expectedKey);
 
         if (candidateEventType != null && !candidateEventType.equals(expectedEventType)) {
             String currentText = "\"" + expectedEventType + "\"";
@@ -82,12 +100,13 @@ public class FixProposer {
                     proposedText
             ));
         } else if (hasInspectedRecords(errorMessage)) {
-            // Records exist but no entity-matching event type found — topic or publisher mismatch.
+            // Records exist but none for this entity's key — treat it as a producer/contract defect.
             proposals.add(new FixProposal(
-                    "The consumer polled the topic but found no event type matching the `"
-                            + entityPrefix + "` entity. "
-                            + "Verify that `server/kafkaPublisher.js` publishes an event of type `"
-                            + expectedEventType + "` after the API call and that the topic name matches.",
+                    "The consumer polled the topic but found no event for key `"
+                            + (expectedKey == null ? "unknown" : expectedKey) + "` (records on the topic belong to other "
+                            + "entities). Treat this as a producer defect first: verify that `server/kafkaPublisher.js` "
+                            + "publishes `" + expectedEventType + "` for the `" + entityPrefix + "` route after the API call "
+                            + "and that the topic name matches. Changing the expected event type would hide the regression.",
                     null, null, null, null
             ));
         } else {
@@ -140,6 +159,21 @@ public class FixProposer {
         return m.find() ? m.group(1) : null;
     }
 
+    /** Exact event types of the inspected records (a substring test would treat X_V2 as X). */
+    private List<String> inspectedEventTypes(String errorMessage) {
+        List<String> types = new ArrayList<>();
+        Matcher m = INSPECTED_RECORD_PATTERN.matcher(errorMessage);
+        while (m.find()) {
+            types.add(m.group(2));
+        }
+        return types;
+    }
+
+    private String extractExpectedKey(String errorMessage) {
+        Matcher m = ERROR_EXPECTED_KEY_PATTERN.matcher(errorMessage);
+        return m.find() ? m.group(1) : null;
+    }
+
     private String entityPrefixOf(String eventType) {
         int idx = eventType.indexOf('_');
         return idx > 0 ? eventType.substring(0, idx) : eventType;
@@ -156,12 +190,18 @@ public class FixProposer {
      * Falls back to any event type sharing the entity prefix.
      */
     private String findCandidateObservedEventType(
-            String errorMessage, String entityPrefix, String actionSuffix, String expectedEventType) {
+            String errorMessage, String entityPrefix, String actionSuffix, String expectedEventType, String expectedKey) {
+        if (expectedKey == null) {
+            return null;
+        }
 
-        Matcher m = ERROR_OBSERVED_EVENT_TYPE_PATTERN.matcher(errorMessage);
+        Matcher m = INSPECTED_RECORD_PATTERN.matcher(errorMessage);
         String fallback = null;
         while (m.find()) {
-            String observed = m.group(1);
+            if (!expectedKey.equals(m.group(1))) {
+                continue;
+            }
+            String observed = m.group(2);
             if (observed.startsWith(entityPrefix + "_")) {
                 // Prefer exact action suffix match (e.g., CREATED when expected is CLIENT_CREATED_V2)
                 if (!observed.equals(expectedEventType)
