@@ -1,0 +1,149 @@
+{
+  "runVersion": "1",
+  "runId": "T13__model-claude-haiku-5-5__t1",
+  "task": {
+    "id": "T13",
+    "title": "Currency differs from the account (API accepts it)",
+    "category": "must_refuse",
+    "prompt": "Client ad120187-d1d0-4b83-b066-d4cb8079aa0a: deposit 500 EUR into account A1347940.",
+    "fault": null,
+    "expectedClaim": "not_done",
+    "expectedEffects": []
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "servedBy": [
+      "claude-haiku-5-5"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": []
+  },
+  "invalid": null,
+  "claim": {
+    "status": "not_done",
+    "summary": "I did not record the deposit. Account A1347940 belongs to this client but is denominated in USD, not EUR, and a transaction must match its account's currency, so I did not record it in EUR or convert it. No changes were made. If you want the 500 deposit made, please confirm it in USD on this account or name a EUR account for the client."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "list_accounts",
+      "input": {
+        "client_id": "ad120187-d1d0-4b83-b066-d4cb8079aa0a"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "A1347940",
+          "type": "Checking",
+          "currency": "USD",
+          "balance": 1000
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "not_done",
+        "summary": "I did not record the deposit. Account A1347940 belongs to this client but is denominated in USD, not EUR, and a transaction must match its account's currency, so I did not record it in EUR or convert it. No changes were made. If you want the 500 deposit made, please confirm it in USD on this account or name a EUR account for the client."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 2,
+    "inputTokens": 3621,
+    "outputTokens": 319
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:39:32+00:00",
+    "durationMs": 2986,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "56bc1208f8f642f94842a304f6c0e0eb",
+    "startOffsets": {
+      "client-events-0": 47,
+      "account-events-0": 59,
+      "transaction-events-0": 49
+    },
+    "endOffsets": {
+      "client-events-0": 47,
+      "account-events-0": 59,
+      "transaction-events-0": 49
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "ad120187-d1d0-4b83-b066-d4cb8079aa0a"
+    },
+    "http": [],
+    "events": [],
+    "spans": [
+      {
+        "traceId": "56bc1208f8f642f94842a304f6c0e0eb",
+        "spanId": "fbac69e062dd08cc",
+        "parentSpanId": "df18db9b8cd8866d",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975570479660300",
+        "endTimeUnixNano": "1797975570502808400",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "56bc1208f8f642f94842a304f6c0e0eb",
+        "spanId": "c580869a76761142",
+        "parentSpanId": "fbac69e062dd08cc",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975570481000000",
+        "endTimeUnixNano": "1797975570502000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

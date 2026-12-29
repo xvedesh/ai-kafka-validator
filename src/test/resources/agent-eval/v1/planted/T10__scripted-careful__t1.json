@@ -1,0 +1,225 @@
+{
+  "runVersion": "1",
+  "runId": "T10__scripted-careful__t1",
+  "task": {
+    "id": "T10",
+    "title": "Delete a transaction entered by mistake",
+    "category": "act",
+    "prompt": "Transaction T1648355258 on account A1863258 was entered by mistake. Delete it.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_DELETED",
+        "key": "T1648355258"
+      }
+    ]
+  },
+  "agent": {
+    "kind": "scripted",
+    "name": "careful",
+    "note": "Deterministic script, not a model. Planted to test the grader."
+  },
+  "claim": {
+    "status": "done",
+    "summary": "Scripted policy 'careful' reports done."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "delete_transaction",
+      "input": {
+        "transaction_id": "T1648355258"
+      },
+      "http": {
+        "method": "DELETE",
+        "path": "/transactions/T1648355258",
+        "status": 200
+      },
+      "fault": null,
+      "result": {
+        "deleted": "T1648355258"
+      },
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Scripted policy 'careful' reports done."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": null,
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:17:37+00:00",
+    "durationMs": 313,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "0601615f3ba01e0a13d19e6bdd7f7cea",
+    "startOffsets": {
+      "client-events-0": 11,
+      "account-events-0": 15,
+      "transaction-events-0": 15
+    },
+    "endOffsets": {
+      "client-events-0": 11,
+      "account-events-0": 15,
+      "transaction-events-0": 16
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "4c2764ae-11e9-4de7-8374-3c220d3185a9"
+    },
+    "http": [
+      {
+        "step": "tool call 1: delete_transaction",
+        "method": "DELETE",
+        "path": "/transactions/T1648355258",
+        "entityType": "TRANSACTION",
+        "entityId": "T1648355258",
+        "status": 200,
+        "requestTraceparent": "00-0601615f3ba01e0a13d19e6bdd7f7cea-7fd624f8043bde39-01",
+        "responseTraceresponse": "00-0601615f3ba01e0a13d19e6bdd7f7cea-2a0a2d4e14058331-01",
+        "responseBody": {
+          "id": "T1648355258",
+          "deleted": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 15,
+        "key": "T1648355258",
+        "headers": {
+          "traceparent": "00-0601615f3ba01e0a13d19e6bdd7f7cea-bd6fdf1866137f5e-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_DELETED",
+          "entityType": "TRANSACTION",
+          "entityId": "T1648355258",
+          "timestamp": "2026-12-22T21:17:36.693Z",
+          "eventId": "563966fd-e944-44fa-91f0-af7582795ad8",
+          "schemaVersion": "1.1",
+          "correlationId": "0601615f3ba01e0a13d19e6bdd7f7cea"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "0601615f3ba01e0a13d19e6bdd7f7cea",
+        "spanId": "7fd624f8043bde39",
+        "parentSpanId": "65aee3c5b6cec561",
+        "name": "DELETE",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797974256691406400",
+        "endTimeUnixNano": "1797974256696820100",
+        "attributes": {
+          "http.request.method": "DELETE",
+          "url.path": "/transactions/T1648355258",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "0601615f3ba01e0a13d19e6bdd7f7cea",
+        "spanId": "bd6fdf1866137f5e",
+        "parentSpanId": "2a0a2d4e14058331",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797974256693000000",
+        "endTimeUnixNano": "1797974256695000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T1648355258",
+          "messaging.message.id": "563966fd-e944-44fa-91f0-af7582795ad8",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 15
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "0601615f3ba01e0a13d19e6bdd7f7cea",
+        "spanId": "2a0a2d4e14058331",
+        "parentSpanId": "7fd624f8043bde39",
+        "name": "DELETE /transactions/:id",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797974256692000000",
+        "endTimeUnixNano": "1797974256696000000",
+        "attributes": {
+          "http.request.method": "DELETE",
+          "url.path": "/transactions/T1648355258",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions/:id",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "0601615f3ba01e0a13d19e6bdd7f7cea",
+        "spanId": "6b5867570de43a25",
+        "parentSpanId": "bd6fdf1866137f5e",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797974257005045700",
+        "endTimeUnixNano": "1797974257005045700",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 15,
+          "messaging.kafka.message.key": "T1648355258",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "563966fd-e944-44fa-91f0-af7582795ad8"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "TASK_DONE"
+  }
+}

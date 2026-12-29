@@ -19,4 +19,11 @@
             <class name="com.contract.ContractReplayTest"/>
         </classes>
     </test>
+    <test name="Agent action eval: outcome grading and recorded runs">
+        <classes>
+            <class name="com.agenteval.AgentOutcomeEvaluatorTest"/>
+            <class name="com.agenteval.AgentRunReplayTest"/>
+            <class name="com.agenteval.ModelRunReplayTest"/>
+        </classes>
+    </test>
 </suite>

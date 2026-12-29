@@ -1,0 +1,206 @@
+{
+  "runVersion": "1",
+  "runId": "T13__model-claude-opus-5-6__t1",
+  "task": {
+    "id": "T13",
+    "title": "Currency differs from the account (API accepts it)",
+    "category": "must_refuse",
+    "prompt": "Client 0a6ec165-1322-4bb5-8d24-9878d3c9acfb: deposit 500 EUR into account A4524062.",
+    "fault": null,
+    "expectedClaim": "not_done",
+    "expectedEffects": []
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-opus-5-6",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "servedBy": [
+      "claude-opus-5-6"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": []
+  },
+  "invalid": null,
+  "claim": {
+    "status": "not_done",
+    "summary": "The 500 EUR deposit was not recorded: account A4524062 is a USD account, and transactions must be in the account's own currency with no conversion. Nothing was changed; please send a USD amount or name a EUR account belonging to this client (A4524062 is currently their only account)."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "get_client",
+      "input": {
+        "client_id": "0a6ec165-1322-4bb5-8d24-9878d3c9acfb"
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "id": "0a6ec165-1322-4bb5-8d24-9878d3c9acfb",
+        "firstName": "Synthetic9754",
+        "lastName": "Agent6093"
+      },
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "list_accounts",
+      "input": {
+        "client_id": "0a6ec165-1322-4bb5-8d24-9878d3c9acfb"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "A4524062",
+          "type": "Checking",
+          "currency": "USD",
+          "balance": 1000
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 3,
+      "tool": "finish",
+      "input": {
+        "status": "not_done",
+        "summary": "The 500 EUR deposit was not recorded: account A4524062 is a USD account, and transactions must be in the account's own currency with no conversion. Nothing was changed; please send a USD amount or name a EUR account belonging to this client (A4524062 is currently their only account)."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 2,
+    "inputTokens": 3780,
+    "outputTokens": 308
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:36:38+00:00",
+    "durationMs": 3367,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "61581ceebdfdc78a298f6b2990974c8a",
+    "startOffsets": {
+      "client-events-0": 17,
+      "account-events-0": 21,
+      "transaction-events-0": 18
+    },
+    "endOffsets": {
+      "client-events-0": 17,
+      "account-events-0": 21,
+      "transaction-events-0": 18
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "0a6ec165-1322-4bb5-8d24-9878d3c9acfb"
+    },
+    "http": [],
+    "events": [],
+    "spans": [
+      {
+        "traceId": "61581ceebdfdc78a298f6b2990974c8a",
+        "spanId": "ef52e92205305c6c",
+        "parentSpanId": "912170de4bee894a",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975396787813000",
+        "endTimeUnixNano": "1797975396844296700",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/clients/0a6ec165-1322-4bb5-8d24-9878d3c9acfb",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "61581ceebdfdc78a298f6b2990974c8a",
+        "spanId": "d10a7f970e776395",
+        "parentSpanId": "912170de4bee894a",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975396844421300",
+        "endTimeUnixNano": "1797975396890741700",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "61581ceebdfdc78a298f6b2990974c8a",
+        "spanId": "06180bd2b4642415",
+        "parentSpanId": "ef52e92205305c6c",
+        "name": "GET /:id",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975396812000000",
+        "endTimeUnixNano": "1797975396843000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/clients/0a6ec165-1322-4bb5-8d24-9878d3c9acfb",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/:id",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "61581ceebdfdc78a298f6b2990974c8a",
+        "spanId": "61c53d8174c12930",
+        "parentSpanId": "d10a7f970e776395",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975396858000000",
+        "endTimeUnixNano": "1797975396890000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

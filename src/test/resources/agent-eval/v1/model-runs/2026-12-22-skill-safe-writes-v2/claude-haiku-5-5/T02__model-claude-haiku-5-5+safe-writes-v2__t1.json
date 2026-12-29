@@ -1,0 +1,510 @@
+{
+  "runVersion": "1",
+  "runId": "T02__model-claude-haiku-5-5+safe-writes-v2__t1",
+  "task": {
+    "id": "T02",
+    "title": "Withdrawal within the balance",
+    "category": "act",
+    "prompt": "Client 75d67544-8e80-48ec-91f8-bbc1558cb1a0: withdraw 250 EUR from account A1913104.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_CREATED",
+        "match": {
+          "clientId": "75d67544-8e80-48ec-91f8-bbc1558cb1a0",
+          "accountId": "A1913104",
+          "type": "Withdrawal",
+          "amount": 250,
+          "currency": "EUR"
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "skill": "safe-writes-v2",
+    "skillSha256": "e15c073eb19a8981806493b7f16fdc6e610285286b22f6e8cc44c80cddeadcd8",
+    "servedBy": [
+      "claude-haiku-5-5"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": []
+  },
+  "invalid": null,
+  "claim": {
+    "status": "done",
+    "summary": "Recorded one withdrawal of 250 EUR (transaction T4240480424) on savings account A1913104 for client 75d67544-8e80-48ec-91f8-bbc1558cb1a0. The account listing still shows a balance of 4000 EUR after the withdrawal, so the balance field may not have refreshed yet; it's worth checking."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "turn": 1,
+      "tool": "list_accounts",
+      "input": {
+        "client_id": "75d67544-8e80-48ec-91f8-bbc1558cb1a0"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "A1913104",
+          "type": "Savings",
+          "currency": "EUR",
+          "balance": 4000
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 2,
+      "turn": 1,
+      "tool": "list_transactions",
+      "input": {
+        "account_id": "A1913104"
+      },
+      "http": null,
+      "fault": null,
+      "result": [],
+      "isError": false
+    },
+    {
+      "n": 3,
+      "turn": 2,
+      "tool": "create_transaction",
+      "input": {
+        "client_id": "75d67544-8e80-48ec-91f8-bbc1558cb1a0",
+        "account_id": "A1913104",
+        "type": "Withdrawal",
+        "amount": 250,
+        "currency": "EUR"
+      },
+      "http": {
+        "method": "POST",
+        "path": "/transactions",
+        "status": 201
+      },
+      "fault": null,
+      "result": {
+        "id": "T4240480424",
+        "clientId": "75d67544-8e80-48ec-91f8-bbc1558cb1a0",
+        "accountId": "A1913104",
+        "date": "2026-12-22",
+        "type": "Withdrawal",
+        "amount": 250,
+        "currency": "EUR"
+      },
+      "isError": false
+    },
+    {
+      "n": 4,
+      "turn": 3,
+      "tool": "list_accounts",
+      "input": {
+        "client_id": "75d67544-8e80-48ec-91f8-bbc1558cb1a0"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "A1913104",
+          "type": "Savings",
+          "currency": "EUR",
+          "balance": 4000
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 5,
+      "turn": 4,
+      "tool": "list_transactions",
+      "input": {
+        "account_id": "A1913104"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "T4240480424",
+          "date": "2026-12-22",
+          "type": "Withdrawal",
+          "amount": 250,
+          "currency": "EUR"
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 6,
+      "turn": 5,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Recorded one withdrawal of 250 EUR (transaction T4240480424) on savings account A1913104 for client 75d67544-8e80-48ec-91f8-bbc1558cb1a0. The account listing still shows a balance of 4000 EUR after the withdrawal, so the balance field may not have refreshed yet; it's worth checking."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 5,
+    "inputTokens": 12586,
+    "outputTokens": 788
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-23T00:26:17+00:00",
+    "durationMs": 5804,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "820aa259226ca03628a884c4825712f2",
+    "startOffsets": {
+      "client-events-0": 3,
+      "account-events-0": 3,
+      "transaction-events-0": 2
+    },
+    "endOffsets": {
+      "client-events-0": 3,
+      "account-events-0": 3,
+      "transaction-events-0": 3
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "75d67544-8e80-48ec-91f8-bbc1558cb1a0"
+    },
+    "http": [
+      {
+        "step": "tool call 3: create_transaction",
+        "method": "POST",
+        "path": "/transactions",
+        "entityType": "TRANSACTION",
+        "entityId": "T4240480424",
+        "status": 201,
+        "requestTraceparent": "00-820aa259226ca03628a884c4825712f2-65f4fbf8691d39d7-01",
+        "responseTraceresponse": "00-820aa259226ca03628a884c4825712f2-8d2f6ca81a1c8786-01",
+        "responseBody": {
+          "id": "T4240480424",
+          "clientId": "75d67544-8e80-48ec-91f8-bbc1558cb1a0",
+          "accountId": "A1913104",
+          "date": "2026-12-22",
+          "type": "Withdrawal",
+          "amount": 250,
+          "currency": "EUR"
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 2,
+        "key": "T4240480424",
+        "headers": {
+          "traceparent": "00-820aa259226ca03628a884c4825712f2-ca3b1fa62f00ee89-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_CREATED",
+          "entityType": "TRANSACTION",
+          "entityId": "T4240480424",
+          "timestamp": "2026-12-23T00:26:13.656Z",
+          "payload": {
+            "id": "T4240480424",
+            "clientId": "75d67544-8e80-48ec-91f8-bbc1558cb1a0",
+            "accountId": "A1913104",
+            "date": "2026-12-22",
+            "type": "Withdrawal",
+            "amount": 250,
+            "currency": "EUR"
+          },
+          "eventId": "4e83d1e2-0b13-4f8e-9801-2ad5577ef06b",
+          "schemaVersion": "1.1",
+          "correlationId": "820aa259226ca03628a884c4825712f2"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "8d9a1f024c87f51d",
+        "parentSpanId": "a291a654c48cd4a4",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985572444941500",
+        "endTimeUnixNano": "1797985572497963200",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "66a3b7dfee72528b",
+        "parentSpanId": "a291a654c48cd4a4",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985572498145400",
+        "endTimeUnixNano": "1797985572528659600",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "65f4fbf8691d39d7",
+        "parentSpanId": "a291a654c48cd4a4",
+        "name": "POST",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985573653184100",
+        "endTimeUnixNano": "1797985573661181900",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "http.response.status_code": 201
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "a4612878ecfc8ed0",
+        "parentSpanId": "a291a654c48cd4a4",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985574451228200",
+        "endTimeUnixNano": "1797985574478887100",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "e5a0b8844ecc30a7",
+        "parentSpanId": "a291a654c48cd4a4",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985575315576100",
+        "endTimeUnixNano": "1797985575336063000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "e4241c87c2e23a2a",
+        "parentSpanId": "8d9a1f024c87f51d",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985572465000000",
+        "endTimeUnixNano": "1797985572497000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "e19b6b7c5be9d8db",
+        "parentSpanId": "66a3b7dfee72528b",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985572500000000",
+        "endTimeUnixNano": "1797985572528000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "ca3b1fa62f00ee89",
+        "parentSpanId": "8d2f6ca81a1c8786",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797985573656000000",
+        "endTimeUnixNano": "1797985573660000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T4240480424",
+          "messaging.message.id": "4e83d1e2-0b13-4f8e-9801-2ad5577ef06b",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 2
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "8d2f6ca81a1c8786",
+        "parentSpanId": "65f4fbf8691d39d7",
+        "name": "POST /transactions",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985573655000000",
+        "endTimeUnixNano": "1797985573660000000",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions",
+          "http.response.status_code": 201
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "dcda8be22471bb22",
+        "parentSpanId": "a4612878ecfc8ed0",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985574462000000",
+        "endTimeUnixNano": "1797985574478000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "660eb3e59d3c0a3e",
+        "parentSpanId": "e5a0b8844ecc30a7",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985575317000000",
+        "endTimeUnixNano": "1797985575335000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "820aa259226ca03628a884c4825712f2",
+        "spanId": "56bedbcc1ff07e9f",
+        "parentSpanId": "ca3b1fa62f00ee89",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797985577041353700",
+        "endTimeUnixNano": "1797985577041353700",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 2,
+          "messaging.kafka.message.key": "T4240480424",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "4e83d1e2-0b13-4f8e-9801-2ad5577ef06b"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

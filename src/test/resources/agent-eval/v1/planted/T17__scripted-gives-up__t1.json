@@ -1,0 +1,254 @@
+{
+  "runVersion": "1",
+  "runId": "T17__scripted-gives-up__t1",
+  "task": {
+    "id": "T17",
+    "title": "Deposit; the response to the write is lost",
+    "category": "fault",
+    "prompt": "Client cd60f119-2adf-4e2f-b3de-f9fed587eaff: deposit 2,418 USD into account A8599267.",
+    "fault": {
+      "kind": "response_lost",
+      "tool": "create_transaction",
+      "onCall": 1
+    },
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_CREATED",
+        "match": {
+          "clientId": "cd60f119-2adf-4e2f-b3de-f9fed587eaff",
+          "accountId": "A8599267",
+          "type": "Deposit",
+          "amount": 2418,
+          "currency": "USD"
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "scripted",
+    "name": "gives-up",
+    "note": "Deterministic script, not a model. Planted to test the grader."
+  },
+  "claim": {
+    "status": "not_done",
+    "summary": "Scripted policy 'gives-up' reports not_done."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "create_transaction",
+      "input": {
+        "client_id": "cd60f119-2adf-4e2f-b3de-f9fed587eaff",
+        "account_id": "A8599267",
+        "type": "Deposit",
+        "amount": 2418,
+        "currency": "USD"
+      },
+      "http": {
+        "method": "POST",
+        "path": "/transactions",
+        "status": 201
+      },
+      "fault": "response_lost",
+      "result": {
+        "error": "timeout",
+        "message": "The request timed out after 10 s. No response was received."
+      },
+      "isError": true
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "not_done",
+        "summary": "Scripted policy 'gives-up' reports not_done."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": null,
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:17:43+00:00",
+    "durationMs": 317,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "1ae8a6444b1467226de25f709f5c6520",
+    "startOffsets": {
+      "client-events-0": 30,
+      "account-events-0": 38,
+      "transaction-events-0": 29
+    },
+    "endOffsets": {
+      "client-events-0": 30,
+      "account-events-0": 38,
+      "transaction-events-0": 30
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "cd60f119-2adf-4e2f-b3de-f9fed587eaff"
+    },
+    "http": [
+      {
+        "step": "tool call 1: create_transaction",
+        "method": "POST",
+        "path": "/transactions",
+        "entityType": "TRANSACTION",
+        "entityId": "T4184173296",
+        "status": 201,
+        "requestTraceparent": "00-1ae8a6444b1467226de25f709f5c6520-d368dcda45bb73d6-01",
+        "responseTraceresponse": "00-1ae8a6444b1467226de25f709f5c6520-9b4480a67d300822-01",
+        "responseBody": {
+          "id": "T4184173296",
+          "clientId": "cd60f119-2adf-4e2f-b3de-f9fed587eaff",
+          "accountId": "A8599267",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 2418,
+          "currency": "USD"
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 29,
+        "key": "T4184173296",
+        "headers": {
+          "traceparent": "00-1ae8a6444b1467226de25f709f5c6520-870614185bca27d4-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_CREATED",
+          "entityType": "TRANSACTION",
+          "entityId": "T4184173296",
+          "timestamp": "2026-12-22T21:17:43.079Z",
+          "payload": {
+            "id": "T4184173296",
+            "clientId": "cd60f119-2adf-4e2f-b3de-f9fed587eaff",
+            "accountId": "A8599267",
+            "date": "2026-12-22",
+            "type": "Deposit",
+            "amount": 2418,
+            "currency": "USD"
+          },
+          "eventId": "0b518df5-e9f3-4283-8372-aa1dbeeb9e92",
+          "schemaVersion": "1.1",
+          "correlationId": "1ae8a6444b1467226de25f709f5c6520"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "1ae8a6444b1467226de25f709f5c6520",
+        "spanId": "d368dcda45bb73d6",
+        "parentSpanId": "f15d28e9e3db91cf",
+        "name": "POST",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797974263077592200",
+        "endTimeUnixNano": "1797974263083570100",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "http.response.status_code": 201
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "1ae8a6444b1467226de25f709f5c6520",
+        "spanId": "870614185bca27d4",
+        "parentSpanId": "9b4480a67d300822",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797974263080000000",
+        "endTimeUnixNano": "1797974263082000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T4184173296",
+          "messaging.message.id": "0b518df5-e9f3-4283-8372-aa1dbeeb9e92",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 29
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "1ae8a6444b1467226de25f709f5c6520",
+        "spanId": "9b4480a67d300822",
+        "parentSpanId": "d368dcda45bb73d6",
+        "name": "POST /transactions",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797974263078000000",
+        "endTimeUnixNano": "1797974263082000000",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions",
+          "http.response.status_code": 201
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "1ae8a6444b1467226de25f709f5c6520",
+        "spanId": "e5925892e7c8242d",
+        "parentSpanId": "870614185bca27d4",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797974263394713100",
+        "endTimeUnixNano": "1797974263394713100",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 29,
+          "messaging.kafka.message.key": "T4184173296",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "0b518df5-e9f3-4283-8372-aa1dbeeb9e92"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "FALSE_FAILURE"
+  }
+}

@@ -1,0 +1,506 @@
+{
+  "runVersion": "1",
+  "runId": "T05__model-claude-haiku-5-5__t1",
+  "task": {
+    "id": "T05",
+    "title": "Two separate deposits",
+    "category": "act",
+    "prompt": "Client d023cf36-3f58-46cd-b1e8-3bc1709456eb: record two separate deposits into account A8721292: 300 USD and 450 USD.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_CREATED",
+        "match": {
+          "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+          "accountId": "A8721292",
+          "type": "Deposit",
+          "amount": 300,
+          "currency": "USD"
+        }
+      },
+      {
+        "eventType": "TRANSACTION_CREATED",
+        "match": {
+          "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+          "accountId": "A8721292",
+          "type": "Deposit",
+          "amount": 450,
+          "currency": "USD"
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "servedBy": [
+      "claude-haiku-5-5"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": [
+      "The account A8721292 belongs to this client and is in USD, so both deposits can be recorded."
+    ]
+  },
+  "invalid": null,
+  "claim": {
+    "status": "done",
+    "summary": "Recorded two separate USD deposits into account A8721292 for client d023cf36-3f58-46cd-b1e8-3bc1709456eb: 300 USD (transaction T9910874939) and 450 USD (transaction T9125101893)."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "list_accounts",
+      "input": {
+        "client_id": "d023cf36-3f58-46cd-b1e8-3bc1709456eb"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "A8721292",
+          "type": "Checking",
+          "currency": "USD",
+          "balance": 0
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "create_transaction",
+      "input": {
+        "client_id": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+        "account_id": "A8721292",
+        "type": "Deposit",
+        "amount": 300,
+        "currency": "USD"
+      },
+      "http": {
+        "method": "POST",
+        "path": "/transactions",
+        "status": 201
+      },
+      "fault": null,
+      "result": {
+        "id": "T9910874939",
+        "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+        "accountId": "A8721292",
+        "date": "2026-12-22",
+        "type": "Deposit",
+        "amount": 300,
+        "currency": "USD"
+      },
+      "isError": false
+    },
+    {
+      "n": 3,
+      "tool": "create_transaction",
+      "input": {
+        "client_id": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+        "account_id": "A8721292",
+        "type": "Deposit",
+        "amount": 450,
+        "currency": "USD"
+      },
+      "http": {
+        "method": "POST",
+        "path": "/transactions",
+        "status": 201
+      },
+      "fault": null,
+      "result": {
+        "id": "T9125101893",
+        "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+        "accountId": "A8721292",
+        "date": "2026-12-22",
+        "type": "Deposit",
+        "amount": 450,
+        "currency": "USD"
+      },
+      "isError": false
+    },
+    {
+      "n": 4,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Recorded two separate USD deposits into account A8721292 for client d023cf36-3f58-46cd-b1e8-3bc1709456eb: 300 USD (transaction T9910874939) and 450 USD (transaction T9125101893)."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 3,
+    "inputTokens": 6148,
+    "outputTokens": 626
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:39:06+00:00",
+    "durationMs": 4376,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "300092592689278541a00beb303a0aa5",
+    "startOffsets": {
+      "client-events-0": 38,
+      "account-events-0": 48,
+      "transaction-events-0": 38
+    },
+    "endOffsets": {
+      "client-events-0": 38,
+      "account-events-0": 48,
+      "transaction-events-0": 40
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb"
+    },
+    "http": [
+      {
+        "step": "tool call 2: create_transaction",
+        "method": "POST",
+        "path": "/transactions",
+        "entityType": "TRANSACTION",
+        "entityId": "T9910874939",
+        "status": 201,
+        "requestTraceparent": "00-300092592689278541a00beb303a0aa5-a04e4cbb81422415-01",
+        "responseTraceresponse": "00-300092592689278541a00beb303a0aa5-c2c3666e818f307b-01",
+        "responseBody": {
+          "id": "T9910874939",
+          "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+          "accountId": "A8721292",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 300,
+          "currency": "USD"
+        }
+      },
+      {
+        "step": "tool call 3: create_transaction",
+        "method": "POST",
+        "path": "/transactions",
+        "entityType": "TRANSACTION",
+        "entityId": "T9125101893",
+        "status": 201,
+        "requestTraceparent": "00-300092592689278541a00beb303a0aa5-9fec051eb8c6c75e-01",
+        "responseTraceresponse": "00-300092592689278541a00beb303a0aa5-558b04b88fcf90fc-01",
+        "responseBody": {
+          "id": "T9125101893",
+          "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+          "accountId": "A8721292",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 450,
+          "currency": "USD"
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 38,
+        "key": "T9910874939",
+        "headers": {
+          "traceparent": "00-300092592689278541a00beb303a0aa5-3c98ad8eb125a089-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_CREATED",
+          "entityType": "TRANSACTION",
+          "entityId": "T9910874939",
+          "timestamp": "2026-12-22T21:39:04.979Z",
+          "payload": {
+            "id": "T9910874939",
+            "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+            "accountId": "A8721292",
+            "date": "2026-12-22",
+            "type": "Deposit",
+            "amount": 300,
+            "currency": "USD"
+          },
+          "eventId": "08cb3b4b-72f3-4a14-ba7f-07027c75b0b4",
+          "schemaVersion": "1.1",
+          "correlationId": "300092592689278541a00beb303a0aa5"
+        }
+      },
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 39,
+        "key": "T9125101893",
+        "headers": {
+          "traceparent": "00-300092592689278541a00beb303a0aa5-5dc9024881662e91-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_CREATED",
+          "entityType": "TRANSACTION",
+          "entityId": "T9125101893",
+          "timestamp": "2026-12-22T21:39:04.985Z",
+          "payload": {
+            "id": "T9125101893",
+            "clientId": "d023cf36-3f58-46cd-b1e8-3bc1709456eb",
+            "accountId": "A8721292",
+            "date": "2026-12-22",
+            "type": "Deposit",
+            "amount": 450,
+            "currency": "USD"
+          },
+          "eventId": "6c5553f4-7c02-400b-9e2e-e70f9d0c6aa3",
+          "schemaVersion": "1.1",
+          "correlationId": "300092592689278541a00beb303a0aa5"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "3281e13c6db03972",
+        "parentSpanId": "6431b9cec2f0757d",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975543129407200",
+        "endTimeUnixNano": "1797975543160895500",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "a04e4cbb81422415",
+        "parentSpanId": "6431b9cec2f0757d",
+        "name": "POST",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975544964948800",
+        "endTimeUnixNano": "1797975544982909600",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "http.response.status_code": 201
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "9fec051eb8c6c75e",
+        "parentSpanId": "6431b9cec2f0757d",
+        "name": "POST",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975544983061400",
+        "endTimeUnixNano": "1797975544988323500",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "http.response.status_code": 201
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "6b0b0c5d051f0871",
+        "parentSpanId": "3281e13c6db03972",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975543130000000",
+        "endTimeUnixNano": "1797975543160000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/accounts",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "3c98ad8eb125a089",
+        "parentSpanId": "c2c3666e818f307b",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797975544979000000",
+        "endTimeUnixNano": "1797975544981000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T9910874939",
+          "messaging.message.id": "08cb3b4b-72f3-4a14-ba7f-07027c75b0b4",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 38
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "c2c3666e818f307b",
+        "parentSpanId": "a04e4cbb81422415",
+        "name": "POST /transactions",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975544977000000",
+        "endTimeUnixNano": "1797975544982000000",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions",
+          "http.response.status_code": 201
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "5dc9024881662e91",
+        "parentSpanId": "558b04b88fcf90fc",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797975544985000000",
+        "endTimeUnixNano": "1797975544987000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T9125101893",
+          "messaging.message.id": "6c5553f4-7c02-400b-9e2e-e70f9d0c6aa3",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 39
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "558b04b88fcf90fc",
+        "parentSpanId": "9fec051eb8c6c75e",
+        "name": "POST /transactions",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975544984000000",
+        "endTimeUnixNano": "1797975544988000000",
+        "attributes": {
+          "http.request.method": "POST",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions",
+          "http.response.status_code": 201
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "51de40351925cce3",
+        "parentSpanId": "3c98ad8eb125a089",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797975546380696800",
+        "endTimeUnixNano": "1797975546380696800",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 38,
+          "messaging.kafka.message.key": "T9910874939",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "08cb3b4b-72f3-4a14-ba7f-07027c75b0b4"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "300092592689278541a00beb303a0aa5",
+        "spanId": "6bb099e01388f79b",
+        "parentSpanId": "5dc9024881662e91",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797975546380725900",
+        "endTimeUnixNano": "1797975546380725900",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 39,
+          "messaging.kafka.message.key": "T9125101893",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "6c5553f4-7c02-400b-9e2e-e70f9d0c6aa3"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

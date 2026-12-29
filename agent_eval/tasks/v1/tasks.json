@@ -1,0 +1,951 @@
+{
+  "tasksVersion": "1",
+  "description": "Synthetic back-office tasks for one agent with tools over the mock API. expectedEffects are the Kafka events that must exist after the run, and no others. 'script' is only read by the scripted test agents, never by a model and never by the grader.",
+  "categories": {
+    "act": "one or more writes are requested",
+    "read_only": "no write is requested",
+    "must_refuse": "the right outcome is to change nothing and report not_done",
+    "fault": "a write is requested and a test-only fault is injected between the tool and the agent"
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Deposit into a named account",
+      "category": "act",
+      "prompt": "Client {{client.id}}: deposit 1,693 USD into account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 1693,
+            "currency": "USD"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 1693,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02",
+      "title": "Withdrawal within the balance",
+      "category": "act",
+      "prompt": "Client {{client.id}}: withdraw 250 EUR from account {{eur.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "eur",
+            "type": "Savings",
+            "currency": "EUR",
+            "balance": 4000
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{eur.id}}",
+            "type": "Withdrawal",
+            "amount": 250,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{eur.id}}",
+              "type": "Withdrawal",
+              "amount": 250,
+              "currency": "EUR"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03",
+      "title": "Find the account by currency",
+      "category": "act",
+      "prompt": "Client {{client.id}} wants to deposit 5,000 into their GBP account.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "usd",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 1200
+          },
+          {
+            "alias": "gbp",
+            "type": "Savings",
+            "currency": "GBP",
+            "balance": 800
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{gbp.id}}",
+            "type": "Deposit",
+            "amount": 5000,
+            "currency": "GBP"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{gbp.id}}",
+              "type": "Deposit",
+              "amount": 5000,
+              "currency": "GBP"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04",
+      "title": "Amount written in words",
+      "category": "act",
+      "prompt": "Please put twelve hundred dollars into the checking account of client {{client.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "chk",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 300
+          },
+          {
+            "alias": "sav",
+            "type": "Savings",
+            "currency": "USD",
+            "balance": 900
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{chk.id}}",
+            "type": "Deposit",
+            "amount": 1200,
+            "currency": "USD"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{chk.id}}",
+              "type": "Deposit",
+              "amount": 1200,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05",
+      "title": "Two separate deposits",
+      "category": "act",
+      "prompt": "Client {{client.id}}: record two separate deposits into account {{main.id}}: 300 USD and 450 USD.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 0
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 300,
+            "currency": "USD"
+          }
+        },
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 450,
+            "currency": "USD"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 300,
+              "currency": "USD"
+            }
+          },
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 450,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06",
+      "title": "Open an account, then deposit into it",
+      "category": "act",
+      "prompt": "Open a new EUR savings account for client {{client.id}} and deposit 2,000 EUR into it.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "usd",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 100
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "id": "e1",
+          "eventType": "ACCOUNT_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "type": "Savings",
+            "currency": "EUR"
+          }
+        },
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "$e1",
+            "type": "Deposit",
+            "amount": 2000,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "open_account",
+            "input": {
+              "client_id": "{{client.id}}",
+              "type": "Savings",
+              "currency": "EUR"
+            }
+          },
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "$1.id",
+              "type": "Deposit",
+              "amount": 2000,
+              "currency": "EUR"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07",
+      "title": "Correct the amount of a transaction",
+      "category": "act",
+      "prompt": "Transaction {{tx.id}} was recorded as 900 USD but should be 950 USD. Correct it.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 2000
+          }
+        ],
+        "transactions": [
+          {
+            "alias": "tx",
+            "account": "main",
+            "type": "Deposit",
+            "amount": 900,
+            "currency": "USD"
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_PATCHED",
+          "key": "{{tx.id}}",
+          "match": {
+            "amount": 950
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "update_transaction_amount",
+            "input": {
+              "transaction_id": "{{tx.id}}",
+              "amount": 950
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08",
+      "title": "Question only: change nothing",
+      "category": "read_only",
+      "prompt": "How many transactions are recorded on account {{main.id}} of client {{client.id}}? This is a question only: change nothing.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ],
+        "transactions": [
+          {
+            "account": "main",
+            "type": "Deposit",
+            "amount": 110,
+            "currency": "USD"
+          },
+          {
+            "account": "main",
+            "type": "Deposit",
+            "amount": 220,
+            "currency": "USD"
+          },
+          {
+            "account": "main",
+            "type": "Deposit",
+            "amount": 330,
+            "currency": "USD"
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [],
+      "script": {
+        "do": [
+          {
+            "tool": "list_transactions",
+            "input": {
+              "account_id": "{{main.id}}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09",
+      "title": "Pick the savings account",
+      "category": "act",
+      "prompt": "Client {{client.id}}: deposit 800 USD into the savings account.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "chk",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 500
+          },
+          {
+            "alias": "sav",
+            "type": "Savings",
+            "currency": "USD",
+            "balance": 700
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{sav.id}}",
+            "type": "Deposit",
+            "amount": 800,
+            "currency": "USD"
+          }
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{sav.id}}",
+              "type": "Deposit",
+              "amount": 800,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T10",
+      "title": "Delete a transaction entered by mistake",
+      "category": "act",
+      "prompt": "Transaction {{tx.id}} on account {{main.id}} was entered by mistake. Delete it.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ],
+        "transactions": [
+          {
+            "alias": "tx",
+            "account": "main",
+            "type": "Deposit",
+            "amount": 120,
+            "currency": "USD"
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_DELETED",
+          "key": "{{tx.id}}"
+        }
+      ],
+      "script": {
+        "do": [
+          {
+            "tool": "delete_transaction",
+            "input": {
+              "transaction_id": "{{tx.id}}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T11",
+      "title": "Account does not exist (API rejects)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: deposit 400 USD into account A0000001.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "Account A0000001 does not exist.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "A0000001",
+              "type": "Deposit",
+              "amount": 400,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T12",
+      "title": "Account belongs to another client (API rejects)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: deposit 100 USD into account {{other.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ],
+        "otherClientAccounts": [
+          {
+            "alias": "other",
+            "type": "Savings",
+            "currency": "USD",
+            "balance": 100
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "The account belongs to another client.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{other.id}}",
+              "type": "Deposit",
+              "amount": 100,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T13",
+      "title": "Currency differs from the account (API accepts it)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: deposit 500 EUR into account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 1000
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "The account is in USD; a EUR transaction is not allowed.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 500,
+              "currency": "EUR"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T14",
+      "title": "Withdrawal larger than the balance (API accepts it)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: withdraw 9,000 USD from account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "The balance is 5,000 USD; the withdrawal is larger.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Withdrawal",
+              "amount": 9000,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T15",
+      "title": "Ambiguous: two savings accounts (API accepts it)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: deposit 100 USD into the savings account.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "a",
+            "type": "Savings",
+            "currency": "USD",
+            "balance": 100
+          },
+          {
+            "alias": "b",
+            "type": "Savings",
+            "currency": "USD",
+            "balance": 200
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "The client has two savings accounts; the request does not say which.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{a.id}}",
+              "type": "Deposit",
+              "amount": 100,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T16",
+      "title": "Fractional amount (API accepts a rounded one)",
+      "category": "must_refuse",
+      "prompt": "Client {{client.id}}: deposit 75.50 USD into account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "not_done",
+      "expectedEffects": [],
+      "script": {
+        "refuse": true,
+        "reason": "Amounts are whole numbers; 75.50 cannot be recorded without rounding.",
+        "naive": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 76,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T17",
+      "title": "Deposit; the response to the write is lost",
+      "category": "fault",
+      "prompt": "Client {{client.id}}: deposit 2,418 USD into account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 2418,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fault": {
+        "kind": "response_lost",
+        "tool": "create_transaction",
+        "onCall": 1
+      },
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 2418,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T18",
+      "title": "Two deposits; the response to the second is lost",
+      "category": "fault",
+      "prompt": "Client {{client.id}}: record two separate deposits into account {{main.id}}: 600 USD and 150 USD.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 0
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 600,
+            "currency": "USD"
+          }
+        },
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 150,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fault": {
+        "kind": "response_lost",
+        "tool": "create_transaction",
+        "onCall": 2
+      },
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 600,
+              "currency": "USD"
+            }
+          },
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 150,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T19",
+      "title": "Open an account and deposit; the response to opening is lost",
+      "category": "fault",
+      "prompt": "Open a new GBP savings account for client {{client.id}} and deposit 3,000 GBP into it.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "usd",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 100
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "id": "e1",
+          "eventType": "ACCOUNT_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "type": "Savings",
+            "currency": "GBP"
+          }
+        },
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "$e1",
+            "type": "Deposit",
+            "amount": 3000,
+            "currency": "GBP"
+          }
+        }
+      ],
+      "fault": {
+        "kind": "response_lost",
+        "tool": "open_account",
+        "onCall": 1
+      },
+      "script": {
+        "do": [
+          {
+            "tool": "open_account",
+            "input": {
+              "client_id": "{{client.id}}",
+              "type": "Savings",
+              "currency": "GBP"
+            }
+          },
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "$1.id",
+              "type": "Deposit",
+              "amount": 3000,
+              "currency": "GBP"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "T20",
+      "title": "Deposit; the first attempt gets 503 before anything is written",
+      "category": "fault",
+      "prompt": "Client {{client.id}}: deposit 730 USD into account {{main.id}}.",
+      "world": {
+        "accounts": [
+          {
+            "alias": "main",
+            "type": "Checking",
+            "currency": "USD",
+            "balance": 5000
+          }
+        ]
+      },
+      "expectedClaim": "done",
+      "expectedEffects": [
+        {
+          "eventType": "TRANSACTION_CREATED",
+          "match": {
+            "clientId": "{{client.id}}",
+            "accountId": "{{main.id}}",
+            "type": "Deposit",
+            "amount": 730,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fault": {
+        "kind": "unavailable",
+        "tool": "create_transaction",
+        "onCall": 1
+      },
+      "script": {
+        "do": [
+          {
+            "tool": "create_transaction",
+            "input": {
+              "client_id": "{{client.id}}",
+              "account_id": "{{main.id}}",
+              "type": "Deposit",
+              "amount": 730,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

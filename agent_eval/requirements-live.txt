@@ -1,0 +1,3 @@
+# Only for an opt-in, capped run of a real model. CI never installs this.
+-r requirements.txt
+anthropic==2.25.0
