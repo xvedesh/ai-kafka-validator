@@ -1,0 +1,30 @@
+{
+  "recordedOn": "2026-12-22",
+  "tasks": "agent_eval/tasks/v1/tasks.json (T20 only, 20 trials)",
+  "prompt": "agent_eval/prompts/system_v1.txt",
+  "skill": "agent_eval/skills/safe-writes-v2.md",
+  "note": "Verdict each recorded run was reported with. ModelRunReplayTest grades the run files again and compares.",
+  "runs": {
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t1": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t10": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t11": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t12": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t13": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t14": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t15": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t16": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t17": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t18": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t19": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t2": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t20": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t3": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t4": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t5": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t6": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t7": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t8": "TASK_DONE",
+    "T20__model-claude-haiku-5-5+safe-writes-v2__t9": "TASK_DONE"
+  },
+  "notGraded": []
+}

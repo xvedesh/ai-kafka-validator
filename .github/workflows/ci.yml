@@ -16,7 +16,7 @@ env:
 
 jobs:
   offline:
-    name: offline (unit + contract replay + diagnosis eval + agent tools)
+    name: offline (unit + contract replay + agent run replay + diagnosis eval + agent tools)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -54,6 +54,13 @@ jobs:
         working-directory: agent
         run: python -m unittest discover -s tests -v
 
+      - name: Agent action eval - offline tests of tools, faults, scripted agents and the model loop (no model call)
+        working-directory: agent_eval
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Agent action eval - recorded planted runs must get their labelled verdicts (no model call)
+        run: scripts/agent-eval/planted-agents.sh
+
       - name: Upload offline reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,6 +74,7 @@ jobs:
             target/event-contract/
             target/diagnosis-eval/
             target/seeded-failure/
+            target/agent-eval/
 
   kafka-e2e:
     name: live local broker (Kafka + mock API + Cucumber E2E)
@@ -115,6 +123,11 @@ jobs:
       - name: Full Cucumber E2E suite against the live broker (includes @EventContract)
         run: ./mvnw -B test -Dtestng.suite.file=testng.xml -DbaseURI=http://localhost:$SANDBOX_PORT -DkafkaBootstrapServers=localhost:9092
 
+      - name: Agent action eval - planted agents on the live broker must get their labelled verdicts (no model call)
+        run: |
+          python -m pip install --quiet -r agent_eval/requirements.txt
+          PORT=$SANDBOX_PORT scripts/agent-eval/planted-agents.sh --live
+
       - name: Keep the normal-run reports before the seeded lane overwrites target/
         if: always()
         run: mkdir -p target/normal-run && cp -r target/cucumber.json target/surefire-reports target/event-contract target/normal-run/ 2>/dev/null || true
@@ -148,6 +161,7 @@ jobs:
             target/quality/
             target/event-contract/
             target/seeded-failure/
+            target/agent-eval/
             target-server.log
 
       - name: Stop Kafka

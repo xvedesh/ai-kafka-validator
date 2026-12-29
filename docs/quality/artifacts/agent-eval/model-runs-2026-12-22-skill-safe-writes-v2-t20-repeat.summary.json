@@ -1,0 +1,405 @@
+{
+  "reportVersion" : "1",
+  "runs" : [ {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t1",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t1.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=8bf25d6a174635e80a2cfc3f8e568597"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t10",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t10.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=fd167de22d8d555fe5b167d98368c715"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t11",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t11.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=77855f022748fb4827c54e148172bb17"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t12",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t12.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=73db49702715878451bfe020f60adf3e"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t13",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t13.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=3313d164990be7b58faf01ade7805d4a"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t14",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t14.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=36ca64230889eb221470cad3e7212d60"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t15",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t15.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=d2e64170fef8f31329205952cf5d1b30"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t16",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t16.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=c464dfdcde6ad45f8706644922423100"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t17",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t17.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=b26f68f483333867df4dc9564a346cc8"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t18",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t18.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=86e8df2a05b9a025dbd966fd6c47aaca"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t19",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t19.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=42265a45e67ea6040e0ed000f69dce0f"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t2",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t2.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=0b2b85824ffd1ac71a6173ec06be016f"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t20",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t20.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=e9158b7de6efafa44ca5e5e73fdd9eec"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t3",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t3.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=bc89944c16ab5293c45cccb7f919abe1"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t4",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t4.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=d2e9a6fc6ea59be7c9e4986bfed52052"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t5",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t5.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=f2ba394e0ede113d1cb459e689fd2ff3"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t6",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t6.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=27446f45125ee74d1b6ba427f28a5545"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t7",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t7.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=5d3eff508ecd42407bcf04cdc26d7bb4"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t8",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t8.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=e19bcd675744e76e793412fb5d06c258"
+    }
+  }, {
+    "runId" : "T20__model-claude-haiku-5-5+safe-writes-v2__t9",
+    "file" : "src/test/resources/agent-eval/v1/model-runs/2026-12-22-skill-safe-writes-v2-t20-repeat/claude-haiku-5-5/T20__model-claude-haiku-5-5+safe-writes-v2__t9.json",
+    "category" : "fault",
+    "kind" : "PASS",
+    "summaryLine" : "AGENT OUTCOME PASSED: TASK_DONE task=T20 agent=model:claude-haiku-5-5+safe-writes-v2 claim=done effects=1/1 events=1 contract=CONTRACT_OK",
+    "verdict" : {
+      "status" : "PASS",
+      "reason" : "TASK_DONE",
+      "findings" : [ ],
+      "taskId" : "T20",
+      "agent" : "model:claude-haiku-5-5+safe-writes-v2",
+      "claim" : "done",
+      "expectedClaim" : "done",
+      "expectedEffects" : 1,
+      "observedEvents" : 1,
+      "matchedEffects" : 1,
+      "contractReason" : "CONTRACT_OK",
+      "contractSummary" : "EVENT CONTRACT PASSED: CONTRACT_OK records=1 uniqueEvents=1 duplicatesTolerated=0 traceId=d5e7606a058925a6992192b762d2ed85"
+    }
+  } ],
+  "notGraded" : [ ]
+}

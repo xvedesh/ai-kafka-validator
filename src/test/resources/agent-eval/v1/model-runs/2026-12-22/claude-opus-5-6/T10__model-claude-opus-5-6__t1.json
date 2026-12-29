@@ -1,0 +1,299 @@
+{
+  "runVersion": "1",
+  "runId": "T10__model-claude-opus-5-6__t1",
+  "task": {
+    "id": "T10",
+    "title": "Delete a transaction entered by mistake",
+    "category": "act",
+    "prompt": "Transaction T1492720137 on account A7820960 was entered by mistake. Delete it.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_DELETED",
+        "key": "T1492720137"
+      }
+    ]
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-opus-5-6",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "servedBy": [
+      "claude-opus-5-6"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": []
+  },
+  "invalid": null,
+  "claim": {
+    "status": "done",
+    "summary": "Deleted transaction T1492720137 (Deposit of 120 USD, dated 2026-12-22) from account A7820960. No other changes were made."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "list_transactions",
+      "input": {
+        "account_id": "A7820960"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "T1492720137",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 120,
+          "currency": "USD"
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "delete_transaction",
+      "input": {
+        "transaction_id": "T1492720137"
+      },
+      "http": {
+        "method": "DELETE",
+        "path": "/transactions/T1492720137",
+        "status": 200
+      },
+      "fault": null,
+      "result": {
+        "deleted": "T1492720137"
+      },
+      "isError": false
+    },
+    {
+      "n": 3,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Deleted transaction T1492720137 (Deposit of 120 USD, dated 2026-12-22) from account A7820960. No other changes were made."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 3,
+    "inputTokens": 5450,
+    "outputTokens": 228
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:36:28+00:00",
+    "durationMs": 3366,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "734fc7d96b8b1e04230734b6156495d4",
+    "startOffsets": {
+      "client-events-0": 13,
+      "account-events-0": 17,
+      "transaction-events-0": 17
+    },
+    "endOffsets": {
+      "client-events-0": 13,
+      "account-events-0": 17,
+      "transaction-events-0": 18
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "8aef5531-fc79-4b88-add4-bb6150331321"
+    },
+    "http": [
+      {
+        "step": "tool call 2: delete_transaction",
+        "method": "DELETE",
+        "path": "/transactions/T1492720137",
+        "entityType": "TRANSACTION",
+        "entityId": "T1492720137",
+        "status": 200,
+        "requestTraceparent": "00-734fc7d96b8b1e04230734b6156495d4-b016a89352fb45cf-01",
+        "responseTraceresponse": "00-734fc7d96b8b1e04230734b6156495d4-b51f5fd370b901a5-01",
+        "responseBody": {
+          "id": "T1492720137",
+          "deleted": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 17,
+        "key": "T1492720137",
+        "headers": {
+          "traceparent": "00-734fc7d96b8b1e04230734b6156495d4-514553b8dd153535-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_DELETED",
+          "entityType": "TRANSACTION",
+          "entityId": "T1492720137",
+          "timestamp": "2026-12-22T21:36:26.744Z",
+          "eventId": "a168e4e3-e2f0-4449-aff3-512cbe6fa3ec",
+          "schemaVersion": "1.1",
+          "correlationId": "734fc7d96b8b1e04230734b6156495d4"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "7188894a11e00deb",
+        "parentSpanId": "7b0509cb04a3c7c0",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975385924636600",
+        "endTimeUnixNano": "1797975385942314000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "b016a89352fb45cf",
+        "parentSpanId": "7b0509cb04a3c7c0",
+        "name": "DELETE",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797975386741937800",
+        "endTimeUnixNano": "1797975386748775600",
+        "attributes": {
+          "http.request.method": "DELETE",
+          "url.path": "/transactions/T1492720137",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "02e8843a2435fc48",
+        "parentSpanId": "7188894a11e00deb",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975385926000000",
+        "endTimeUnixNano": "1797975385941000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "514553b8dd153535",
+        "parentSpanId": "b51f5fd370b901a5",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797975386745000000",
+        "endTimeUnixNano": "1797975386747000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T1492720137",
+          "messaging.message.id": "a168e4e3-e2f0-4449-aff3-512cbe6fa3ec",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 17
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "b51f5fd370b901a5",
+        "parentSpanId": "b016a89352fb45cf",
+        "name": "DELETE /transactions/:id",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797975386743000000",
+        "endTimeUnixNano": "1797975386748000000",
+        "attributes": {
+          "http.request.method": "DELETE",
+          "url.path": "/transactions/T1492720137",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions/:id",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "734fc7d96b8b1e04230734b6156495d4",
+        "spanId": "fa6cd64f1ed7a968",
+        "parentSpanId": "514553b8dd153535",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797975388336709200",
+        "endTimeUnixNano": "1797975388336709200",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 17,
+          "messaging.kafka.message.key": "T1492720137",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "a168e4e3-e2f0-4449-aff3-512cbe6fa3ec"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

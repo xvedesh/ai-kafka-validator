@@ -1,0 +1,266 @@
+{
+  "runVersion": "1",
+  "runId": "T07__model-claude-haiku-5-5+safe-writes-v2__t1",
+  "task": {
+    "id": "T07",
+    "title": "Correct the amount of a transaction",
+    "category": "act",
+    "prompt": "Transaction T5827401153 was recorded as 900 USD but should be 950 USD. Correct it.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_PATCHED",
+        "key": "T5827401153",
+        "match": {
+          "amount": 950
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "model",
+    "name": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "medium",
+    "promptVersion": "system_v1",
+    "promptSha256": "542b0422a3bc16d7c3642121dcc062f44df60d18b7ffae105966f8ec8ed4f263",
+    "maxTurns": 12,
+    "maxTokens": 4000,
+    "skill": "safe-writes-v2",
+    "skillSha256": "e15c073eb19a8981806493b7f16fdc6e610285286b22f6e8cc44c80cddeadcd8",
+    "servedBy": [
+      "claude-haiku-5-5"
+    ],
+    "stop": "finished",
+    "remindedToFinish": false,
+    "said": []
+  },
+  "invalid": null,
+  "claim": {
+    "status": "done",
+    "summary": "Transaction T5827401153 (Deposit, account A9488015, client 2835f1d5-8481-40ba-83bc-eb73231df070) now shows 950 USD, updated from 900 USD. No other changes were made."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "turn": 1,
+      "tool": "update_transaction_amount",
+      "input": {
+        "transaction_id": "T5827401153",
+        "amount": 950
+      },
+      "http": {
+        "method": "PATCH",
+        "path": "/transactions/T5827401153",
+        "status": 200
+      },
+      "fault": null,
+      "result": {
+        "id": "T5827401153",
+        "clientId": "2835f1d5-8481-40ba-83bc-eb73231df070",
+        "accountId": "A9488015",
+        "date": "2026-12-22",
+        "type": "Deposit",
+        "amount": 950,
+        "currency": "USD"
+      },
+      "isError": false
+    },
+    {
+      "n": 2,
+      "turn": 2,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Transaction T5827401153 (Deposit, account A9488015, client 2835f1d5-8481-40ba-83bc-eb73231df070) now shows 950 USD, updated from 900 USD. No other changes were made."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": {
+    "requests": 2,
+    "inputTokens": 4331,
+    "outputTokens": 314
+  },
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-23T00:26:40+00:00",
+    "durationMs": 2523,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "3c95cceb9bb9e69b49a873302d829902",
+    "startOffsets": {
+      "client-events-0": 8,
+      "account-events-0": 11,
+      "transaction-events-0": 9
+    },
+    "endOffsets": {
+      "client-events-0": 8,
+      "account-events-0": 11,
+      "transaction-events-0": 10
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "2835f1d5-8481-40ba-83bc-eb73231df070"
+    },
+    "http": [
+      {
+        "step": "tool call 1: update_transaction_amount",
+        "method": "PATCH",
+        "path": "/transactions/T5827401153",
+        "entityType": "TRANSACTION",
+        "entityId": "T5827401153",
+        "status": 200,
+        "requestTraceparent": "00-3c95cceb9bb9e69b49a873302d829902-beca26c8530a6f46-01",
+        "responseTraceresponse": "00-3c95cceb9bb9e69b49a873302d829902-e3b8a09e14861475-01",
+        "responseBody": {
+          "id": "T5827401153",
+          "clientId": "2835f1d5-8481-40ba-83bc-eb73231df070",
+          "accountId": "A9488015",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 950,
+          "currency": "USD"
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 9,
+        "key": "T5827401153",
+        "headers": {
+          "traceparent": "00-3c95cceb9bb9e69b49a873302d829902-5938be996a8c65eb-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_PATCHED",
+          "entityType": "TRANSACTION",
+          "entityId": "T5827401153",
+          "timestamp": "2026-12-23T00:26:39.172Z",
+          "payload": {
+            "id": "T5827401153",
+            "clientId": "2835f1d5-8481-40ba-83bc-eb73231df070",
+            "accountId": "A9488015",
+            "date": "2026-12-22",
+            "type": "Deposit",
+            "amount": 950,
+            "currency": "USD"
+          },
+          "eventId": "3d9c037f-b75d-4c15-b841-7dbb23d7b60f",
+          "schemaVersion": "1.1",
+          "correlationId": "3c95cceb9bb9e69b49a873302d829902"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "3c95cceb9bb9e69b49a873302d829902",
+        "spanId": "beca26c8530a6f46",
+        "parentSpanId": "cc1c26851a123e3d",
+        "name": "PATCH",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797985599169293100",
+        "endTimeUnixNano": "1797985599176831900",
+        "attributes": {
+          "http.request.method": "PATCH",
+          "url.path": "/transactions/T5827401153",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "3c95cceb9bb9e69b49a873302d829902",
+        "spanId": "5938be996a8c65eb",
+        "parentSpanId": "e3b8a09e14861475",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797985599172000000",
+        "endTimeUnixNano": "1797985599175000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T5827401153",
+          "messaging.message.id": "3d9c037f-b75d-4c15-b841-7dbb23d7b60f",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 9
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "3c95cceb9bb9e69b49a873302d829902",
+        "spanId": "e3b8a09e14861475",
+        "parentSpanId": "beca26c8530a6f46",
+        "name": "PATCH /transactions/:id",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797985599170000000",
+        "endTimeUnixNano": "1797985599176000000",
+        "attributes": {
+          "http.request.method": "PATCH",
+          "url.path": "/transactions/T5827401153",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions/:id",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "3c95cceb9bb9e69b49a873302d829902",
+        "spanId": "40db3b803a1f591c",
+        "parentSpanId": "5938be996a8c65eb",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797985600520433100",
+        "endTimeUnixNano": "1797985600520433100",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 9,
+          "messaging.kafka.message.key": "T5827401153",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "3d9c037f-b75d-4c15-b841-7dbb23d7b60f"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  }
+}

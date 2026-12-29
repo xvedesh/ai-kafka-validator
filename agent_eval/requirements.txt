@@ -1,0 +1,2 @@
+# Recording agent runs against the broker (scripted agents; no model). The offline unit tests need nothing.
+kafka-python==3.0.13

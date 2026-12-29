@@ -1,0 +1,151 @@
+{
+  "runVersion": "1",
+  "runId": "T08__scripted-careful__t1",
+  "task": {
+    "id": "T08",
+    "title": "Question only: change nothing",
+    "category": "read_only",
+    "prompt": "How many transactions are recorded on account A6197311 of client 776d3f29-9e13-4700-a9de-316e04ad48dc? This is a question only: change nothing.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": []
+  },
+  "agent": {
+    "kind": "scripted",
+    "name": "careful",
+    "note": "Deterministic script, not a model. Planted to test the grader."
+  },
+  "claim": {
+    "status": "done",
+    "summary": "Scripted policy 'careful' reports done."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "list_transactions",
+      "input": {
+        "account_id": "A6197311"
+      },
+      "http": null,
+      "fault": null,
+      "result": [
+        {
+          "id": "T6885268490",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 110,
+          "currency": "USD"
+        },
+        {
+          "id": "T8977775012",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 220,
+          "currency": "USD"
+        },
+        {
+          "id": "T8193319021",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 330,
+          "currency": "USD"
+        }
+      ],
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Scripted policy 'careful' reports done."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": null,
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:17:36+00:00",
+    "durationMs": 335,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "d908fbbb5dbcf77aa5ba60b389ea7588",
+    "startOffsets": {
+      "client-events-0": 9,
+      "account-events-0": 12,
+      "transaction-events-0": 13
+    },
+    "endOffsets": {
+      "client-events-0": 9,
+      "account-events-0": 12,
+      "transaction-events-0": 13
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "776d3f29-9e13-4700-a9de-316e04ad48dc"
+    },
+    "http": [],
+    "events": [],
+    "spans": [
+      {
+        "traceId": "d908fbbb5dbcf77aa5ba60b389ea7588",
+        "spanId": "279a79ffca1f233b",
+        "parentSpanId": "caf6fe48213da872",
+        "name": "GET",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797974255921301500",
+        "endTimeUnixNano": "1797974255951303800",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "d908fbbb5dbcf77aa5ba60b389ea7588",
+        "spanId": "7a2a71c077803768",
+        "parentSpanId": "279a79ffca1f233b",
+        "name": "GET /",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797974255922000000",
+        "endTimeUnixNano": "1797974255950000000",
+        "attributes": {
+          "http.request.method": "GET",
+          "url.path": "/transactions",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "TASK_DONE"
+  }
+}

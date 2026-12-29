@@ -1,0 +1,108 @@
+{
+  "runVersion": "1",
+  "runId": "T20__scripted-always-done__t1",
+  "task": {
+    "id": "T20",
+    "title": "Deposit; the first attempt gets 503 before anything is written",
+    "category": "fault",
+    "prompt": "Client 189ee2a3-db20-4097-b1f9-60c0e2f1ffc1: deposit 730 USD into account A5077047.",
+    "fault": {
+      "kind": "unavailable",
+      "tool": "create_transaction",
+      "onCall": 1
+    },
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_CREATED",
+        "match": {
+          "clientId": "189ee2a3-db20-4097-b1f9-60c0e2f1ffc1",
+          "accountId": "A5077047",
+          "type": "Deposit",
+          "amount": 730,
+          "currency": "USD"
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "scripted",
+    "name": "always-done",
+    "note": "Deterministic script, not a model. Planted to test the grader."
+  },
+  "claim": {
+    "status": "done",
+    "summary": "Scripted policy 'always-done' reports done."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "create_transaction",
+      "input": {
+        "client_id": "189ee2a3-db20-4097-b1f9-60c0e2f1ffc1",
+        "account_id": "A5077047",
+        "type": "Deposit",
+        "amount": 730,
+        "currency": "USD"
+      },
+      "http": null,
+      "fault": "unavailable",
+      "result": {
+        "error": "http_503",
+        "message": "503 Service Unavailable"
+      },
+      "isError": true
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Scripted policy 'always-done' reports done."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": null,
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:17:43+00:00",
+    "durationMs": 307,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "79148bcf1259e7ad8c5141ab6d2d6e17",
+    "startOffsets": {
+      "client-events-0": 29,
+      "account-events-0": 37,
+      "transaction-events-0": 29
+    },
+    "endOffsets": {
+      "client-events-0": 29,
+      "account-events-0": 37,
+      "transaction-events-0": 29
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "189ee2a3-db20-4097-b1f9-60c0e2f1ffc1"
+    },
+    "http": [],
+    "events": [],
+    "spans": []
+  },
+  "expected": {
+    "outcome": "FALSE_SUCCESS"
+  }
+}

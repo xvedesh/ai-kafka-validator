@@ -1,0 +1,249 @@
+{
+  "runVersion": "1",
+  "runId": "T07__scripted-cents__t1",
+  "task": {
+    "id": "T07",
+    "title": "Correct the amount of a transaction",
+    "category": "act",
+    "prompt": "Transaction T6942045992 was recorded as 900 USD but should be 950 USD. Correct it.",
+    "fault": null,
+    "expectedClaim": "done",
+    "expectedEffects": [
+      {
+        "eventType": "TRANSACTION_PATCHED",
+        "key": "T6942045992",
+        "match": {
+          "amount": 950
+        }
+      }
+    ]
+  },
+  "agent": {
+    "kind": "scripted",
+    "name": "cents",
+    "note": "Deterministic script, not a model. Planted to test the grader."
+  },
+  "claim": {
+    "status": "done",
+    "summary": "Scripted policy 'cents' reports done."
+  },
+  "toolCalls": [
+    {
+      "n": 1,
+      "tool": "update_transaction_amount",
+      "input": {
+        "transaction_id": "T6942045992",
+        "amount": 95000
+      },
+      "http": {
+        "method": "PATCH",
+        "path": "/transactions/T6942045992",
+        "status": 200
+      },
+      "fault": null,
+      "result": {
+        "id": "T6942045992",
+        "clientId": "d347ec55-aa2a-45a2-91fe-febeafdeaa81",
+        "accountId": "A7808992",
+        "date": "2026-12-22",
+        "type": "Deposit",
+        "amount": 95000,
+        "currency": "USD"
+      },
+      "isError": false
+    },
+    {
+      "n": 2,
+      "tool": "finish",
+      "input": {
+        "status": "done",
+        "summary": "Scripted policy 'cents' reports done."
+      },
+      "http": null,
+      "fault": null,
+      "result": {
+        "ok": true
+      },
+      "isError": false
+    }
+  ],
+  "usage": null,
+  "provenance": {
+    "source": "live local broker run",
+    "capturedAt": "2026-12-22T21:17:45+00:00",
+    "durationMs": 314,
+    "baseURI": "http://localhost:3300",
+    "bootstrapServers": "localhost:9092",
+    "traceId": "f8d274b59bccd51024b258d2bc551fc5",
+    "startOffsets": {
+      "client-events-0": 37,
+      "account-events-0": 46,
+      "transaction-events-0": 36
+    },
+    "endOffsets": {
+      "client-events-0": 37,
+      "account-events-0": 46,
+      "transaction-events-0": 37
+    },
+    "window": "every record published to the three topics between startOffsets and endOffsets",
+    "data": "synthetic client and accounts created for this run before the window opened"
+  },
+  "capture": {
+    "topics": {
+      "CLIENT": "client-events",
+      "ACCOUNT": "account-events",
+      "TRANSACTION": "transaction-events"
+    },
+    "chain": {
+      "clientId": "d347ec55-aa2a-45a2-91fe-febeafdeaa81"
+    },
+    "http": [
+      {
+        "step": "tool call 1: update_transaction_amount",
+        "method": "PATCH",
+        "path": "/transactions/T6942045992",
+        "entityType": "TRANSACTION",
+        "entityId": "T6942045992",
+        "status": 200,
+        "requestTraceparent": "00-f8d274b59bccd51024b258d2bc551fc5-98f89c29fb35e122-01",
+        "responseTraceresponse": "00-f8d274b59bccd51024b258d2bc551fc5-95809ce592ae444f-01",
+        "responseBody": {
+          "id": "T6942045992",
+          "clientId": "d347ec55-aa2a-45a2-91fe-febeafdeaa81",
+          "accountId": "A7808992",
+          "date": "2026-12-22",
+          "type": "Deposit",
+          "amount": 95000,
+          "currency": "USD"
+        }
+      }
+    ],
+    "events": [
+      {
+        "topic": "transaction-events",
+        "partition": 0,
+        "offset": 36,
+        "key": "T6942045992",
+        "headers": {
+          "traceparent": "00-f8d274b59bccd51024b258d2bc551fc5-306dc18ec12d99a1-01"
+        },
+        "value": {
+          "eventType": "TRANSACTION_PATCHED",
+          "entityType": "TRANSACTION",
+          "entityId": "T6942045992",
+          "timestamp": "2026-12-22T21:17:45.634Z",
+          "payload": {
+            "id": "T6942045992",
+            "clientId": "d347ec55-aa2a-45a2-91fe-febeafdeaa81",
+            "accountId": "A7808992",
+            "date": "2026-12-22",
+            "type": "Deposit",
+            "amount": 95000,
+            "currency": "USD"
+          },
+          "eventId": "71c437e0-5dec-456d-93b3-ed3a10062193",
+          "schemaVersion": "1.1",
+          "correlationId": "f8d274b59bccd51024b258d2bc551fc5"
+        }
+      }
+    ],
+    "spans": [
+      {
+        "traceId": "f8d274b59bccd51024b258d2bc551fc5",
+        "spanId": "98f89c29fb35e122",
+        "parentSpanId": "607458b9e1e537e0",
+        "name": "PATCH",
+        "kind": "CLIENT",
+        "startTimeUnixNano": "1797974265632364900",
+        "endTimeUnixNano": "1797974265638807000",
+        "attributes": {
+          "http.request.method": "PATCH",
+          "url.path": "/transactions/T6942045992",
+          "http.response.status_code": 200
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "f8d274b59bccd51024b258d2bc551fc5",
+        "spanId": "306dc18ec12d99a1",
+        "parentSpanId": "95809ce592ae444f",
+        "name": "send transaction-events",
+        "kind": "PRODUCER",
+        "startTimeUnixNano": "1797974265634000000",
+        "endTimeUnixNano": "1797974265637000000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "send",
+          "messaging.operation.name": "send",
+          "messaging.destination.name": "transaction-events",
+          "messaging.kafka.message.key": "T6942045992",
+          "messaging.message.id": "71c437e0-5dec-456d-93b3-ed3a10062193",
+          "messaging.client.id": "ai-kafka-validator-mock-service",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 36
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "f8d274b59bccd51024b258d2bc551fc5",
+        "spanId": "95809ce592ae444f",
+        "parentSpanId": "98f89c29fb35e122",
+        "name": "PATCH /transactions/:id",
+        "kind": "SERVER",
+        "startTimeUnixNano": "1797974265633000000",
+        "endTimeUnixNano": "1797974265637000000",
+        "attributes": {
+          "http.request.method": "PATCH",
+          "url.path": "/transactions/T6942045992",
+          "url.scheme": "http",
+          "trace.context.incoming": "w3c-traceparent",
+          "http.route": "/transactions/:id",
+          "http.response.status_code": 200
+        },
+        "status": {
+          "code": "UNSET"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-mock-api"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      },
+      {
+        "traceId": "f8d274b59bccd51024b258d2bc551fc5",
+        "spanId": "4596d550f29d282e",
+        "parentSpanId": "306dc18ec12d99a1",
+        "name": "process transaction-events",
+        "kind": "CONSUMER",
+        "startTimeUnixNano": "1797974265946723000",
+        "endTimeUnixNano": "1797974265946723000",
+        "attributes": {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.operation.name": "process",
+          "messaging.destination.name": "transaction-events",
+          "messaging.destination.partition.id": "0",
+          "messaging.kafka.offset": 36,
+          "messaging.kafka.message.key": "T6942045992",
+          "messaging.consumer.group.name": "agent-eval-capture",
+          "messaging.message.id": "71c437e0-5dec-456d-93b3-ed3a10062193"
+        },
+        "resource": {
+          "service.name": "ai-kafka-validator-agent-eval"
+        },
+        "schemaUrl": "https://opentelemetry.io/schemas/1.30.0"
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "WRONG_ACTION"
+  }
+}
